@@ -15,6 +15,25 @@ OG_LOCALE = {'en': 'en_US', 'ru': 'ru_RU', 'tr': 'tr_TR', 'de': 'de_DE', 'fr': '
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TPL = open(os.path.join(ROOT, '_src', 'template.html'), encoding='utf-8').read()
 
+# Specific capabilities / machines, in English, so search engines associate the
+# site with these exact terms (added to structured data on every language page).
+CAPABILITIES = [
+    "Concrete pavement subcontractor",
+    "Airport runway and apron concrete works",
+    "Concrete road construction and repair",
+    "Dowel bar drilling (Megaf Drill)",
+    "Dowel bar and tie bar installation",
+    "Robotic dowel bar production",
+    "Concrete joint sawing",
+    "Deep concrete cutting",
+    "Two-component joint sealing",
+    "Old concrete breaking and slab removal",
+    "Slipform and fixed-form concrete paving",
+    "Diamond saw blade manufacturing",
+    "Concrete side formwork manufacturing (L-450)",
+    "On-site production of concrete pavement materials",
+]
+
 
 def head_tags(lang, d, canonical_path):
     title = f"Megaf Group — {d['h1']}"
@@ -41,11 +60,22 @@ def head_tags(lang, d, canonical_path):
         "description": d['hsub'], "telephone": "+77018655101", "email": "Megaf.Group@gmail.com",
         "founder": {"@type": "Person", "name": "Mehmet Şahin"},
         "address": {"@type": "PostalAddress", "addressLocality": "Shymkent", "addressCountry": "KZ"},
-        "areaServed": ["Kazakhstan", "Central Asia", "Middle East", "Worldwide"],
-        "knowsAbout": [x[1] for x in d['svc']],
+        "areaServed": ["Kazakhstan", "Central Asia", "Middle East", "Qatar", "Worldwide"],
+        "knowsAbout": [x[1] for x in d['svc']] + CAPABILITIES,
+        "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": c}} for c in CAPABILITIES],
         "inLanguage": lang,
     }
+    catalog = {
+        "@context": "https://schema.org", "@type": "ItemList",
+        "name": "Megaf Group — concrete pavement services and machines",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i + 1,
+             "item": {"@type": "Service", "name": c, "provider": {"@type": "GeneralContractor", "name": "Megaf Group"},
+                      "areaServed": "Worldwide", "serviceType": "Concrete pavement subcontracting"}}
+            for i, c in enumerate(CAPABILITIES)]
+    }
     t.append('<script type="application/ld+json">' + json.dumps(org, ensure_ascii=False) + '</script>')
+    t.append('<script type="application/ld+json">' + json.dumps(catalog, ensure_ascii=False) + '</script>')
     return '\n'.join(t)
 
 
