@@ -262,6 +262,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </div></section>
 
 <section class="band concrete" id="production"><div class="wrap">
+  <div class="vid wide-vid" style="margin-bottom:40px"><video id="dbv" autoplay="" muted="" loop="" playsinline="" poster="/img/dowelbar_poster.jpg" aria-hidden="true" style="aspect-ratio:16/9" data-l="it"><source src="/media/dowelbar_it.mp4" type="video/mp4"></video></div>
   <div class="head" style="margin-bottom:0"><h2 data-t="p_h">Produzione in cantiere</h2><p class="lede" data-t="p_p">Installiamo la produzione direttamente in cantiere: consegne più rapide, controllo qualità più stretto, costi logistici più bassi.</p></div>
   <div class="prod">
     <article class="pcard"><video autoplay="" muted="" loop="" playsinline="" poster="/img/robot_poster.jpg" aria-hidden="true"><source src="/media/robot.mp4" type="video/mp4"></video><div class="in"><div class="readout"><b data-t="s2v">6.000</b><span data-t="p_u">barrotti / giorno</span></div><p data-t="p_r">Linea robotizzata per la produzione di barrotti, installata in cantiere.</p></div></article>
@@ -502,6 +503,7 @@ function render(l){
   document.querySelectorAll('.lang .lb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
   const f4=$('f4v'); if(f4.dataset.l!==l){f4.dataset.l=l;f4.querySelector('source').src=`/media/form450_${l==='uz'?'ru':l}.mp4`;f4.load();f4.play&&f4.play().catch(()=>{});}
   const fp=$('fpv'); if(fp.dataset.l!==l){fp.dataset.l=l;fp.querySelector('source').src=`/media/formpaving_${l==='uz'?'ru':l}.mp4`;fp.load();fp.play&&fp.play().catch(()=>{});}
+  const dv=$('dbv'); if(dv&&dv.dataset.l!==l){dv.dataset.l=l;dv.querySelector('source').src=`/media/dowelbar_${l}.mp4`;dv.load();dv.play&&dv.play().catch(()=>{});}
   const fv=$('fmv'); if(fv.dataset.l!==l){fv.dataset.l=l;fv.querySelector('source').src=`/media/formmachine_${l}.mp4`;fv.load();fv.play&&fv.play().catch(()=>{});}
   const pl=['en','ru','tr'].includes(l)?l:(l==='uz'?'ru':'en'); const v=$('promo'); if(v.dataset.l!==pl){v.dataset.l=pl;v.poster=`/img/poster_${pl}.jpg`;v.querySelector('source').src=`/media/promo_${pl}.mp4`;v.load();}
   setMusLabel();
