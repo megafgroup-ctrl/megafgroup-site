@@ -556,6 +556,10 @@ uz:['Assalomu alaykum! 👋 Sizga qanday yordam bera olamiz?','Xabaringizni yozi
 ar:['مرحبًا! 👋 كيف يمكننا مساعدتك؟','اكتب رسالتك…','تُفتح رسالتك في واتساب وتصلنا مباشرة.','راسلنا عبر واتساب']};
 var L=(document.documentElement.lang||'en').slice(0,2),t=T[L]||T.en,w=document.getElementById('wa'),btn=w.querySelector('.wa-btn'),inp=document.getElementById('wa-i');
 document.getElementById('wa-m').textContent=t[0];inp.placeholder=t[1];document.getElementById('wa-n').textContent=t[2];document.getElementById('wa-s').textContent=t[3];
+// ziyaretçinin şehrine/ülkesine göre karşılama
+(function(){var W={tr:'Hoş geldiniz! 👋 {p}’dan ziyaretçimiz — size nasıl yardımcı olabiliriz?',en:'Welcome! 👋 Our visitor from {p} — how can we help you?',ru:'Добро пожаловать! 👋 Наш гость из {p} — чем можем помочь?',de:'Willkommen! 👋 Unser Besucher aus {p} — wie können wir helfen?',fr:'Bienvenue ! 👋 Notre visiteur de {p} — comment pouvons-nous vous aider ?',it:'Benvenuto! 👋 Nostro visitatore da {p} — come possiamo aiutarla?',zh:'欢迎！👋 来自{p}的访客，有什么可以帮您？',ko:'환영합니다! 👋 {p}에서 오신 방문자님, 무엇을 도와드릴까요?',uz:'Xush kelibsiz! 👋 {p} dan tashrif buyurgan mehmonimiz — sizga qanday yordam bera olamiz?',ar:'مرحبًا بك! 👋 زائرنا من {p} — كيف يمكننا مساعدتك؟'};
+ var tpl=W[L]||W.en;
+ try{fetch('/api/geo').then(function(r){return r.json()}).then(function(g){if(!g)return;var cn='';try{cn=g.country?(new Intl.DisplayNames([L],{type:'region'})).of(g.country):''}catch(e){cn=g.country||''}var parts=[];if(g.city)parts.push(g.city);if(cn)parts.push(cn);if(!parts.length)return;document.getElementById('wa-m').textContent=tpl.replace('{p}',parts.join(', '));}).catch(function(){});}catch(e){}})();
 function set(o){w.classList.toggle('open',o);btn.setAttribute('aria-expanded',o);}
 btn.addEventListener('click',function(){set(!w.classList.contains('open'));if(w.classList.contains('open'))inp.focus();});
 w.querySelector('.wa-x').addEventListener('click',function(){set(false);try{sessionStorage.setItem('waClosed','1')}catch(e){}});

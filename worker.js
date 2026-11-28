@@ -169,6 +169,11 @@ export default {
       const out = await p;
       return new Response(JSON.stringify(out || {}), { headers: { 'content-type': 'application/json' } });
     }
+    if (url.pathname === '/api/geo') {
+      const cf = request.cf || {};
+      return new Response(JSON.stringify({ city: cf.city || '', country: cf.country || '' }),
+        { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     if (url.pathname === '/api/tg-setup') return tgSetup(env);
     return env.ASSETS.fetch(request);
   },
