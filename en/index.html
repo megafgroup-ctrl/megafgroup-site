@@ -606,6 +606,11 @@ if(!closed)setTimeout(function(){set(true)},1500);
  function end(){var _n=Date.now();if(_n-_lastEnd<3000)return;_lastEnd=_n;if(cur&&tIn){secs[cur]=(secs[cur]||0)+Math.round((Date.now()-tIn)/1000);tIn=Date.now();}save();
   var dur=Math.round((Date.now()-(+ss('mgT0')||Date.now()))/1000);
   post('end',{mid:ss('mgMid'),dur:dur,secs:secs,events:events,depth:Math.round(100*(scrollY+innerHeight)/document.documentElement.scrollHeight)},true);}
+ // nabız: sayfa açık kaldıkça sunucuya "hâlâ buradayım" der; çıkış sinyali kaybolursa sunucu özeti yine gönderir
+ function snapshot(){if(cur&&tIn){secs[cur]=(secs[cur]||0)+Math.round((Date.now()-tIn)/1000);tIn=Date.now();}save();
+  var dur=Math.round((Date.now()-(+ss('mgT0')||Date.now()))/1000);
+  return {mid:ss('mgMid'),dur:dur,secs:secs,events:events,depth:Math.round(100*(scrollY+innerHeight)/document.documentElement.scrollHeight)};}
+ setInterval(function(){if(document.visibilityState==='visible')post('ping',snapshot());},60000);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')end();});
  addEventListener('pagehide',end);
 }catch(e){}})();

@@ -47,6 +47,23 @@ async function tg(env, method, body) {
 const fmtDur = s => s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${s % 60} sn`;
 const nowStr = () => new Date().toLocaleString('tr-TR', { timeZone: 'Asia/Almaty', dateStyle: 'short', timeStyle: 'short' });
 
+// Ziyaret özeti metnini üretir ('end' olayı ve otomatik zaman aşımı aynı metni kullanır).
+function summaryLines(id, d, autoClosed) {
+  const secs = Object.entries(d.secs || {}).filter(([, s]) => s >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  return [
+    `📊 <b>${id} ziyaret özeti</b>${autoClosed ? ' <i>(otomatik — çıkış sinyali gelmedi)</i>' : ''}`,
+    `⏱ Sitede kaldığı süre: ${fmtDur(+d.dur || 0)} · sayfanın %${Math.min(100, +d.depth || 0)} kadarını gördü`,
+    secs.length ? '👀 Baktığı bölümler:\n' + secs.map(([k, s]) => `  • ${esc(k)} — ${fmtDur(s)}`).join('\n') : '👀 Bölümlere bakmadan çıktı',
+    ...(d.events || []).slice(0, 10).map(e => `✔️ ${esc(clip(e, 60))}`),
+  ].join('\n');
+}
+
+const VKEY = vid => 'v:' + clip(vid, 8);
+// Açık ziyaretler KV'de 30 dk TTL ile tutulur; nabız gelmeyince cron kapatır.
+async function kvPut(env, vid, obj) { if (env.VISITS) try { await env.VISITS.put(VKEY(vid), JSON.stringify(obj), { expirationTtl: 1800 }); } catch (e) {} }
+async function kvGet(env, vid) { if (!env.VISITS) return null; try { const r = await env.VISITS.get(VKEY(vid)); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+async function kvDel(env, vid) { if (env.VISITS) try { await env.VISITS.delete(VKEY(vid)); } catch (e) {} }
+
 async function visit(request, env) {
   const ua = request.headers.get('user-agent') || '';
   const origin = request.headers.get('origin') || '';
@@ -70,7 +87,15 @@ async function visit(request, env) {
       `🕒 ${nowStr()}`,
     ];
     const r = await tg(env, 'sendMessage', { text: lines.join('\n') });
-    return { mid: r && r.result && r.result.message_id };
+    const mid = r && r.result && r.result.message_id;
+    await kvPut(env, d.vid, { mid, place, country: cf.country, lastSeen: Date.now(), snap: {} });
+    return { mid };
+  }
+
+  if (d.type === 'ping') {
+    const s = await kvGet(env, d.vid);
+    if (s) { s.lastSeen = Date.now(); s.snap = { dur: d.dur, secs: d.secs, events: d.events, depth: d.depth }; if (d.mid) s.mid = d.mid; await kvPut(env, d.vid, s); }
+    return {};
   }
 
   if (d.type === 'click') {
@@ -80,14 +105,8 @@ async function visit(request, env) {
   }
 
   if (d.type === 'end') {
-    const secs = Object.entries(d.secs || {}).filter(([, s]) => s >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
-    const lines = [
-      `📊 <b>${id} ziyaret özeti</b>`,
-      `⏱ Sitede kaldığı süre: ${fmtDur(+d.dur || 0)} · sayfanın %${Math.min(100, +d.depth || 0)} kadarını gördü`,
-      secs.length ? '👀 Baktığı bölümler:\n' + secs.map(([k, s]) => `  • ${esc(k)} — ${fmtDur(s)}`).join('\n') : '👀 Bölümlere bakmadan çıktı',
-      ...(d.events || []).slice(0, 10).map(e => `✔️ ${esc(clip(e, 60))}`),
-    ];
-    const text = lines.join('\n');
+    await kvDel(env, d.vid);
+    const text = summaryLines(id, d, false);
     if (d.mid) {
       await tg(env, 'sendMessage', { text, reply_to_message_id: +d.mid, allow_sending_without_reply: true });
     } else {
@@ -98,6 +117,29 @@ async function visit(request, env) {
   return {};
 }
 
+// Cron: nabzı kesilen (90 sn sesini çıkarmayan) ziyaretleri kapatıp özet gönderir.
+async function sweep(env) {
+  if (!env.VISITS || !env.TG_TOKEN) return;
+  const now = Date.now();
+  let cursor;
+  do {
+    const list = await env.VISITS.list({ prefix: 'v:', cursor });
+    cursor = list.list_complete ? null : list.cursor;
+    for (const k of list.keys) {
+      const raw = await env.VISITS.get(k.name);
+      if (!raw) continue;
+      let s; try { s = JSON.parse(raw); } catch (e) { await env.VISITS.delete(k.name); continue; }
+      if (now - (s.lastSeen || 0) > 90000) {
+        const id = '#' + k.name.slice(2);
+        const text = summaryLines(id, s.snap || {}, true);
+        if (s.mid) await tg(env, 'sendMessage', { text, reply_to_message_id: +s.mid, allow_sending_without_reply: true });
+        else await tg(env, 'sendMessage', { text });
+        await env.VISITS.delete(k.name);
+      }
+    }
+  } while (cursor);
+}
+
 async function tgSetup(env) {
   const h = { 'content-type': 'text/plain; charset=utf-8' };
   if (!env.TG_TOKEN) return new Response('TG_TOKEN henüz eklenmemiş.', { headers: h });
@@ -105,12 +147,19 @@ async function tgSetup(env) {
   return new Response('Sohbet numarası eksik.', { headers: h });
 }
 
+function normEnv(env0) {
+  return Object.assign({}, env0, {
+    TG_TOKEN: env0.TG_TOKEN || env0.GT_TOKEN,
+    TG_CHAT: env0.TG_CHAT || env0.GT_CHAT || CHAT_DEFAULT,
+  });
+}
+
 export default {
+  async scheduled(event, env0, ctx) {
+    ctx.waitUntil(sweep(normEnv(env0)));
+  },
   async fetch(request, env0, ctx) {
-    const env = Object.assign({}, env0, {
-      TG_TOKEN: env0.TG_TOKEN || env0.GT_TOKEN,
-      TG_CHAT: env0.TG_CHAT || env0.GT_CHAT || CHAT_DEFAULT,
-    });
+    const env = normEnv(env0);
     const url = new URL(request.url);
     if (url.pathname === '/api/visit') {
       if (request.method !== 'POST') return new Response('ok');
