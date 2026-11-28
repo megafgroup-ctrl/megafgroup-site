@@ -48,14 +48,40 @@ const fmtDur = s => s < 60 ? `${s} sn` : `${Math.floor(s / 60)} dk ${s % 60} sn`
 const nowStr = () => new Date().toLocaleString('tr-TR', { timeZone: 'Asia/Almaty', dateStyle: 'short', timeStyle: 'short' });
 
 // Ziyaret özeti metnini üretir ('end' olayı ve otomatik zaman aşımı aynı metni kullanır).
-function summaryLines(id, d, autoClosed) {
-  const secs = Object.entries(d.secs || {}).filter(([, s]) => s >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  return [
-    `📊 <b>${id} ziyaret özeti</b>${autoClosed ? ' <i>(otomatik — çıkış sinyali gelmedi)</i>' : ''}`,
-    `⏱ Sitede kaldığı süre: ${fmtDur(+d.dur || 0)} · sayfanın %${Math.min(100, +d.depth || 0)} kadarını gördü`,
-    secs.length ? '👀 Baktığı bölümler:\n' + secs.map(([k, s]) => `  • ${esc(k)} — ${fmtDur(s)}`).join('\n') : '👀 Bölümlere bakmadan çıktı',
-    ...(d.events || []).slice(0, 10).map(e => `✔️ ${esc(clip(e, 60))}`),
-  ].join('\n');
+const MIN_SECONDS = 20; // bu süreden kısa ziyaretler için hiç mesaj gönderilmez
+
+function visitDuration(rec) {
+  const snap = rec.snap || {};
+  if (snap.dur) return +snap.dur;
+  return Math.max(0, Math.round(((rec.lastSeen || 0) - (rec.started || 0)) / 1000));
+}
+
+// Tek, birleşik ziyaret mesajı: nereden geldiği, girdiği sayfa, gezdiği bölümler, süre.
+function fullMessage(id, rec, autoClosed) {
+  const snap = rec.snap || {};
+  const dur = visitDuration(rec);
+  const secs = Object.entries(snap.secs || {}).filter(([, s]) => s >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const v = rec.visits || {};
+  const lines = [
+    `📊 <b>megafgroup.com — ziyaret</b> ${id}${autoClosed ? ' <i>(otomatik kapandı)</i>' : ''}`,
+    `📍 ${FLAG(rec.flag)} ${esc(rec.place || 'bilinmiyor')}${rec.postal ? ' (' + esc(rec.postal) + ')' : ''}${rec.map || ''}`,
+    `↪️ Geldiği yer: ${esc(rec.src || 'doğrudan')}`,
+    `📄 Açtığı sayfa: ${esc(clip(rec.path || '', 60))}`,
+    v.n > 1 ? `🔁 ${v.n}. ziyareti (ilk: ${esc(new Date(v.first).toLocaleDateString('tr-TR', { timeZone: 'Asia/Almaty' }))})` : '🆕 İlk ziyareti',
+    `⏱ Kaldığı süre: ${fmtDur(dur)} · sayfanın %${Math.min(100, +snap.depth || 0)} kadarını gördü`,
+    secs.length ? '👀 Baktığı bölümler:\n' + secs.map(([k, s]) => `  • ${esc(k)} — ${fmtDur(s)}`).join('\n') : '👀 Belirgin bir bölüme bakmadan gezdi',
+    ...(snap.events || []).slice(0, 10).map(e => `✔️ ${esc(clip(e, 60))}`),
+    ...(rec.contacts || []).map(c => `☎️ İletişim: ${esc(c.what)}${c.msg ? ' — <i>' + esc(clip(c.msg, 200)) + '</i>' : ''}`),
+    `🕒 ${nowStr()}`,
+  ];
+  return lines.join('\n');
+}
+
+// Süre eşiğini geçtiyse tek mesajı gönderir.
+async function finishVisit(env, id, rec, autoClosed) {
+  if (visitDuration(rec) >= MIN_SECONDS) {
+    await tg(env, 'sendMessage', { text: fullMessage(id, rec, autoClosed) });
+  }
 }
 
 const VKEY = vid => 'v:' + clip(vid, 8);
@@ -74,44 +100,35 @@ async function visit(request, env) {
   const cf = request.cf || {};
   const id = `#${clip(d.vid, 8)}`;
 
+  // Girişte MESAJ YOK: ziyaretçinin tüm bilgisi KV'de tutulur, çıkışta tek mesaj gider.
   if (d.type === 'start') {
     const place = [cf.city, cf.region, cf.country].filter(Boolean).join(', ') || 'bilinmiyor';
     const map = cf.latitude && cf.longitude ? ` · <a href="https://maps.google.com/?q=${cf.latitude},${cf.longitude}">harita</a>` : '';
-    const v = d.visits || {};
-    const lines = [
-      `🔔 <b>megafgroup.com — yeni ziyaretçi</b> ${id}`,
-      `📍 ${FLAG(cf.country)} ${esc(place)}${cf.postalCode ? ' (' + esc(cf.postalCode) + ')' : ''}${map}`,
-      `↪️ ${esc(source(d.ref, d.utm))}`,
-      `📄 Açtığı sayfa: ${esc(clip(d.path, 60))}`,
-      v.n > 1 ? `🔁 <b>${v.n}. ziyareti</b> (ilk: ${esc(new Date(v.first).toLocaleDateString('tr-TR', { timeZone: 'Asia/Almaty' }))})` : '🆕 İlk ziyareti',
-      `🕒 ${nowStr()}`,
-    ];
-    const r = await tg(env, 'sendMessage', { text: lines.join('\n') });
-    const mid = r && r.result && r.result.message_id;
-    await kvPut(env, d.vid, { mid, place, country: cf.country, lastSeen: Date.now(), snap: {} });
-    return { mid };
+    await kvPut(env, d.vid, {
+      started: Date.now(), lastSeen: Date.now(),
+      place, flag: cf.country || '', postal: cf.postalCode || '', map,
+      src: source(d.ref, d.utm), path: d.path || '', visits: d.visits || {},
+      snap: {}, contacts: [],
+    });
+    return {};
   }
 
   if (d.type === 'ping') {
     const s = await kvGet(env, d.vid);
-    if (s) { s.lastSeen = Date.now(); s.snap = { dur: d.dur, secs: d.secs, events: d.events, depth: d.depth }; if (d.mid) s.mid = d.mid; await kvPut(env, d.vid, s); }
+    if (s) { s.lastSeen = Date.now(); s.snap = { dur: d.dur, secs: d.secs, events: d.events, depth: d.depth }; await kvPut(env, d.vid, s); }
     return {};
   }
 
   if (d.type === 'click') {
-    const msg = d.msg ? `\n💬 Yazdığı mesaj: <i>${esc(clip(d.msg, 300))}</i>` : '';
-    await tg(env, 'sendMessage', { text: `☎️ <b>${id} iletişime geçmek istedi:</b> ${esc(d.what)}${msg}\n🕒 ${nowStr()}` });
+    const s = await kvGet(env, d.vid);
+    if (s) { (s.contacts = s.contacts || []).push({ what: d.what, msg: d.msg || '' }); s.lastSeen = Date.now(); await kvPut(env, d.vid, s); }
     return {};
   }
 
   if (d.type === 'end') {
+    const s = await kvGet(env, d.vid);
     await kvDel(env, d.vid);
-    const text = summaryLines(id, d, false);
-    if (d.mid) {
-      await tg(env, 'sendMessage', { text, reply_to_message_id: +d.mid, allow_sending_without_reply: true });
-    } else {
-      await tg(env, 'sendMessage', { text });
-    }
+    if (s) { s.snap = { dur: d.dur, secs: d.secs, events: d.events, depth: d.depth }; s.lastSeen = Date.now(); await finishVisit(env, id, s, false); }
     return {};
   }
   return {};
@@ -130,10 +147,7 @@ async function sweep(env) {
       if (!raw) continue;
       let s; try { s = JSON.parse(raw); } catch (e) { await env.VISITS.delete(k.name); continue; }
       if (now - (s.lastSeen || 0) > 90000) {
-        const id = '#' + k.name.slice(2);
-        const text = summaryLines(id, s.snap || {}, true);
-        if (s.mid) await tg(env, 'sendMessage', { text, reply_to_message_id: +s.mid, allow_sending_without_reply: true });
-        else await tg(env, 'sendMessage', { text });
+        await finishVisit(env, '#' + k.name.slice(2), s, true);
         await env.VISITS.delete(k.name);
       }
     }
