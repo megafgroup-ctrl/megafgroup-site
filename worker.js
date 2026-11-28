@@ -58,9 +58,7 @@ function visitDuration(rec) {
 
 // Tek, birleşik ziyaret mesajı: nereden geldiği, girdiği sayfa, gezdiği bölümler, süre.
 function fullMessage(id, rec, autoClosed) {
-  const snap = rec.snap || {};
   const dur = visitDuration(rec);
-  const secs = Object.entries(snap.secs || {}).filter(([, s]) => s >= 2).sort((a, b) => b[1] - a[1]).slice(0, 10);
   const v = rec.visits || {};
   const lines = [
     `📊 <b>megafgroup.com — ziyaret</b> ${id}${autoClosed ? ' <i>(otomatik kapandı)</i>' : ''}`,
@@ -68,9 +66,7 @@ function fullMessage(id, rec, autoClosed) {
     `↪️ Geldiği yer: ${esc(rec.src || 'doğrudan')}`,
     `📄 Açtığı sayfa: ${esc(clip(rec.path || '', 60))}`,
     v.n > 1 ? `🔁 ${v.n}. ziyareti (ilk: ${esc(new Date(v.first).toLocaleDateString('tr-TR', { timeZone: 'Asia/Almaty' }))})` : '🆕 İlk ziyareti',
-    `⏱ Kaldığı süre: ${fmtDur(dur)} · sayfanın %${Math.min(100, +snap.depth || 0)} kadarını gördü`,
-    secs.length ? '👀 Baktığı bölümler:\n' + secs.map(([k, s]) => `  • ${esc(k)} — ${fmtDur(s)}`).join('\n') : '👀 Belirgin bir bölüme bakmadan gezdi',
-    ...(snap.events || []).slice(0, 10).map(e => `✔️ ${esc(clip(e, 60))}`),
+    `⏱ Kaldığı süre: ${fmtDur(dur)}`,
     ...(rec.contacts || []).map(c => `☎️ İletişim: ${esc(c.what)}${c.msg ? ' — <i>' + esc(clip(c.msg, 200)) + '</i>' : ''}`),
     `🕒 ${nowStr()}`,
   ];
