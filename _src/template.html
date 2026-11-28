@@ -548,6 +548,7 @@ if(!closed)setTimeout(function(){set(true)},1500);
 <script>
 (function(){try{
  if(localStorage.getItem('megafOwner')==='1')return;
+ if(location.pathname==='/'||location.pathname===''){return;}
  var S=sessionStorage, ss=function(k,v){try{if(v===undefined)return S.getItem(k);S.setItem(k,v)}catch(e){}};
  var vid=ss('mgVid'); var isNew=!vid; if(isNew){vid=Math.random().toString(36).slice(2,10);ss('mgVid',vid);ss('mgT0',''+Date.now());}
  var secs={};try{secs=JSON.parse(ss('mgSecs')||'{}')}catch(e){}
@@ -579,7 +580,8 @@ if(!closed)setTimeout(function(){set(true)},1500);
  var f=document.getElementById('wa-f');if(f)f.addEventListener('submit',function(){var m=(document.getElementById('wa-i')||{}).value||'';if(m.trim()){ev('WhatsApp kutusundan yazdı');post('click',{what:'WhatsApp kutusu',msg:m.slice(0,300)});}},true);
  document.addEventListener('play',function(e){var v=e.target;if(v&&v.id&&!v.muted)ev('Video izledi: '+v.id);},true);
  // ayrılış özeti
- function end(){if(cur&&tIn){secs[cur]=(secs[cur]||0)+Math.round((Date.now()-tIn)/1000);tIn=Date.now();}save();
+ var _lastEnd=0;
+ function end(){var _n=Date.now();if(_n-_lastEnd<3000)return;_lastEnd=_n;if(cur&&tIn){secs[cur]=(secs[cur]||0)+Math.round((Date.now()-tIn)/1000);tIn=Date.now();}save();
   var dur=Math.round((Date.now()-(+ss('mgT0')||Date.now()))/1000);
   post('end',{mid:ss('mgMid'),dur:dur,secs:secs,events:events,depth:Math.round(100*(scrollY+innerHeight)/document.documentElement.scrollHeight)},true);}
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')end();});
