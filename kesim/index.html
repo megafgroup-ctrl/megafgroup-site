@@ -340,7 +340,7 @@ try {
 // başlat
 async function boot(){
   try{
-    const txt = await (await fetch('/kesim/plan.svg', {cache:'force-cache'})).text();
+    const txt = await (await fetch('/kesim/plan.svg?v=2', {cache:'no-store'})).text();
     const sdoc = new DOMParser().parseFromString(txt, 'image/svg+xml');
     const src = sdoc.documentElement;
     [...src.childNodes].forEach(n=>{ if(n.nodeType===1) planG.appendChild(document.importNode(n,true)); });
