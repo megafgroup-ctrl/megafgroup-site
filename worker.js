@@ -224,6 +224,7 @@ function kesimManifest(url) {
   const name = r === 'boss' ? 'Derin Kesim — İzleme' : 'Derin Kesim — Saha';
   const short = r === 'boss' ? 'Kesim İzle' : 'Kesim Saha';
   const manifest = {
+    id: '/kesim/#' + r,
     name, short_name: short,
     start_url: '/kesim/?' + qs.toString(),
     scope: '/kesim/',
