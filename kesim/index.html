@@ -16,22 +16,22 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #eee; }
-  #stage { position: fixed; inset: 0 0 var(--bar, 108px) 0; background: #fff; touch-action: none; }
+  #stage { position: fixed; inset: 0 0 var(--bar, 160px) 0; background: #fff; touch-action: none; }
   #root { width: 100%; height: 100%; display: block; }
   #plan polyline { vector-effect: non-scaling-stroke; stroke: #222; stroke-width: 0.9px; fill: none; }
   .mk { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 3px; stroke-linecap: round; fill: none; }
   .ep { fill: #e40000; stroke: #fff; stroke-width: 1px; vector-effect: non-scaling-stroke; }
   .rubber { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 2px; stroke-dasharray: 6 5; fill: none; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; min-height: 104px; background: #171a21; border-top: 1px solid #2a2f3a;
-         display: flex; gap: 10px; align-items: stretch; padding: 14px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  button.tool { flex: 0 0 auto; background: #232834; color: #eee; border: 1px solid #3a4150; border-radius: 16px;
-         padding: 14px 24px; font-size: 20px; font-weight: 700; min-height: 72px; min-width: 92px;
-         display: flex; align-items: center; justify-content: center; gap: 9px; }
-  button.tool:active { transform: scale(.95); }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; min-height: 156px; background: #171a21; border-top: 1px solid #2a2f3a;
+         display: flex; gap: 12px; align-items: stretch; padding: 16px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  button.tool { flex: 0 0 auto; background: #232834; color: #eee; border: 2px solid #3a4150; border-radius: 20px;
+         padding: 18px 32px; font-size: 27px; font-weight: 800; min-height: 124px; min-width: 132px;
+         display: flex; align-items: center; justify-content: center; gap: 12px; }
+  button.tool:active { transform: scale(.96); }
   button.tool.on { background: #e40000; border-color: #e40000; color: #fff; }
   #finishBtn { position: fixed; display: none; z-index: 50; background: #00862f; color: #fff; border: 2px solid #0fd05a;
-         border-radius: 14px; padding: 12px 20px; font-size: 19px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.45);
-         align-items: center; justify-content: center; gap: 8px; }
+         border-radius: 16px; padding: 14px 26px; font-size: 23px; font-weight: 800; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+         align-items: center; justify-content: center; gap: 9px; }
   #finishBtn:active { transform: scale(.95); }
   #info { position: fixed; top: 8px; left: 8px; background: rgba(15,17,21,.86); color: #fff; padding: 6px 10px;
           border-radius: 8px; font-size: 13px; line-height: 1.35; pointer-events: none; }
@@ -435,9 +435,9 @@ function sep(){ const s=document.createElement('div'); s.className='sep'; bar.ap
 
 mkBtn(T.draw, ()=>setMode('draw'), {m:'draw'});
 mkBtn(T.pan, ()=>setMode('pan'), {m:'pan'});
+mkBtn(T.del, ()=>setMode('del'), {m:'del'});
 mkBtn(T.undo, undo);
 if (ROLE === 'boss'){
-  mkBtn(T.del, ()=>setMode('del'), {m:'del'});
   sep();
   mkBtn(T.zin, ()=>zoomAt(0.75));
   mkBtn(T.zout, ()=>zoomAt(1.33));
