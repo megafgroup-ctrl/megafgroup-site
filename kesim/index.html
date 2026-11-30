@@ -78,7 +78,15 @@ let pendingStart = null;            // çizimde ilk nokta (DXF koord)
 let lastV = -1;
 
 const disp = y => SUMY - y;         // DXF y -> ekran y
-function setVB(){ root.setAttribute('viewBox', vb.join(' ')); }
+let epR = 8;                        // uç nokta yarıçapı (ekranda sabit ~5px)
+function setVB(){
+  root.setAttribute('viewBox', vb.join(' '));
+  const w = root.clientWidth || window.innerWidth || 400;
+  epR = (vb[2] / w) * 5;           // 5px ekran karşılığı, çizim birimine çevrilmiş
+  const r = epR.toFixed(3);
+  marksG.querySelectorAll('circle.ep').forEach(c=>c.setAttribute('r', r));
+  const lc = liveG.querySelector('circle.ep'); if (lc) lc.setAttribute('r', r);
+}
 function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1600); }
 
 // --- ekran -> SVG kullanıcı koordinatı ---
@@ -103,7 +111,7 @@ function drawSeg(s){
   for (const [cx,cy] of [[s.x1,s.y1],[s.x2,s.y2]]){
     const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
     c.setAttribute('class','ep'); c.setAttribute('cx',cx); c.setAttribute('cy',disp(cy));
-    c.setAttribute('r', (META.vb[2]*0.003).toFixed(2)); c.dataset.id = s.id; marksG.appendChild(c);
+    c.setAttribute('r', epR.toFixed(3)); c.dataset.id = s.id; marksG.appendChild(c);
   }
 }
 function renderAll(){
@@ -164,7 +172,7 @@ function showRubber(a, cx, cy){
   ln.setAttribute('x2',u.x); ln.setAttribute('y2',u.y); liveG.appendChild(ln);
   const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
   c.setAttribute('class','ep'); c.setAttribute('cx',a.x); c.setAttribute('cy',disp(a.y));
-  c.setAttribute('r',(META.vb[2]*0.003).toFixed(2)); liveG.appendChild(c);
+  c.setAttribute('r', epR.toFixed(3)); liveG.appendChild(c);
 }
 
 // --- en yakın segment (sil modu) ---
