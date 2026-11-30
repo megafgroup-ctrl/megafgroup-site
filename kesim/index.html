@@ -16,20 +16,23 @@
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #eee; }
-  #stage { position: fixed; inset: 0 0 var(--bar, 92px) 0; background: #fff; touch-action: none; }
+  #stage { position: fixed; inset: 0 0 var(--bar, 108px) 0; background: #fff; touch-action: none; }
   #root { width: 100%; height: 100%; display: block; }
   #plan polyline { vector-effect: non-scaling-stroke; stroke: #222; stroke-width: 0.9px; fill: none; }
   .mk { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 3px; stroke-linecap: round; fill: none; }
   .ep { fill: #e40000; stroke: #fff; stroke-width: 1px; vector-effect: non-scaling-stroke; }
   .rubber { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 2px; stroke-dasharray: 6 5; fill: none; }
-  #bar { position: fixed; left: 0; right: 0; bottom: 0; min-height: 88px; background: #171a21; border-top: 1px solid #2a2f3a;
-         display: flex; gap: 9px; align-items: stretch; padding: 12px 10px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  button.tool { flex: 0 0 auto; background: #232834; color: #eee; border: 1px solid #3a4150; border-radius: 14px;
-         padding: 12px 20px; font-size: 18px; font-weight: 700; min-height: 62px; min-width: 76px;
-         display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; min-height: 104px; background: #171a21; border-top: 1px solid #2a2f3a;
+         display: flex; gap: 10px; align-items: stretch; padding: 14px 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  button.tool { flex: 0 0 auto; background: #232834; color: #eee; border: 1px solid #3a4150; border-radius: 16px;
+         padding: 14px 24px; font-size: 20px; font-weight: 700; min-height: 72px; min-width: 92px;
+         display: flex; align-items: center; justify-content: center; gap: 9px; }
   button.tool:active { transform: scale(.95); }
   button.tool.on { background: #e40000; border-color: #e40000; color: #fff; }
-  button.tool.go { background: #00862f; border-color: #00a53a; color: #fff; }
+  #finishBtn { position: fixed; display: none; z-index: 50; background: #00862f; color: #fff; border: 2px solid #0fd05a;
+         border-radius: 14px; padding: 12px 20px; font-size: 19px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.45);
+         align-items: center; justify-content: center; gap: 8px; }
+  #finishBtn:active { transform: scale(.95); }
   #info { position: fixed; top: 8px; left: 8px; background: rgba(15,17,21,.86); color: #fff; padding: 6px 10px;
           border-radius: 8px; font-size: 13px; line-height: 1.35; pointer-events: none; }
   #mode { position: fixed; top: 8px; right: 8px; background: rgba(15,17,21,.86); padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; }
@@ -50,6 +53,7 @@
 <div id="info">Yükleniyor…</div>
 <div id="mode">GEZ</div>
 <div id="toast"></div>
+<button id="finishBtn">✔</button>
 <div id="bar"></div>
 
 <script>
@@ -71,6 +75,29 @@ const infoEl = document.getElementById('info');
 const modeEl = document.getElementById('mode');
 const toastEl = document.getElementById('toast');
 const bar = document.getElementById('bar');
+const finishBtn = document.getElementById('finishBtn');
+
+// ---- dil (patron: Türkçe, işçi: Rusça) ----
+const STR = {
+  tr: { draw:'✏️ Çiz', pan:'✋ Gez', finish:'✔ Sonlandır', undo:'↶ Geri Al', del:'🗑️ Sil',
+        zin:'➕', zout:'➖', fit:'⤢ Sığdır', dxf:'⬇️ DXF', clear:'♻️ Temizle',
+        mDraw:'ÇİZ', mPan:'GEZ', mDel:'SİL', loading:'Yükleniyor…', title:'Derin kesim', lines:'çizgi', unit:'m',
+        tapNode:'Köşe / kesişim noktasına bas', nextPoint:'Sonraki noktaya bas',
+        added:m=>`+${m} m — devam veya Sonlandır`, undone:'Son nokta geri alındı', cancel:'İptal',
+        finished:'Sonlandırıldı', tapNearLine:'Çizgiye yakın bas', noDelRight:'Silme yetkin yok',
+        notSaved:'Kaydedilemedi', nothingUndo:'Geri alınacak çizgin yok', dxfPrep:'DXF hazırlanıyor…',
+        dxfErr:'DXF hatası', planErr:'Plan yüklenemedi', clearConfirm:'Bütün işaretler silinsin mi? Geri alınamaz.' },
+  ru: { draw:'✏️ Чертить', pan:'✋ Двигать', finish:'✔ Завершить', undo:'↶ Отменить', del:'🗑️ Удалить',
+        zin:'➕', zout:'➖', fit:'⤢ Весь план', dxf:'⬇️ DXF', clear:'♻️ Очистить',
+        mDraw:'ЧЕРЧЕНИЕ', mPan:'ДВИЖЕНИЕ', mDel:'УДАЛЕНИЕ', loading:'Загрузка…', title:'Глубокий рез', lines:'линий', unit:'м',
+        tapNode:'Нажми на угол / пересечение', nextPoint:'Нажми следующую точку',
+        added:m=>`+${m} м — дальше или Завершить`, undone:'Последняя точка отменена', cancel:'Отмена',
+        finished:'Завершено', tapNearLine:'Нажми ближе к линии', noDelRight:'Нет прав на удаление',
+        notSaved:'Не сохранено', nothingUndo:'Нечего отменять', dxfPrep:'Готовится DXF…',
+        dxfErr:'Ошибка DXF', planErr:'План не загрузился', clearConfirm:'Удалить все отметки? Это необратимо.' },
+};
+const LANG = (ROLE === 'boss') ? 'tr' : 'ru';
+const T = STR[LANG];
 
 let vb = META.vb.slice();          // [x,y,w,h] görünüm
 let segs = [];                      // {id,x1,y1,x2,y2,by} DXF koordinatında
@@ -118,6 +145,20 @@ function setVB(){
   const r = epR.toFixed(3);
   marksG.querySelectorAll('circle.ep').forEach(c=>c.setAttribute('r', r));
   const lc = liveG.querySelector('circle.ep'); if (lc) lc.setAttribute('r', r);
+  updateFinishBtn();
+}
+// yüzen "Sonlandır": son noktanın hemen üstünde
+function updateFinishBtn(){
+  if (mode !== 'draw' || chain.length < 1){ finishBtn.style.display = 'none'; return; }
+  const last = chain[chain.length-1];
+  const ctm = root.getScreenCTM(); if (!ctm){ finishBtn.style.display='none'; return; }
+  const pt = new DOMPoint(last.x, disp(last.y)).matrixTransform(ctm);
+  finishBtn.style.display = 'flex';
+  const bw = finishBtn.offsetWidth || 150, bh = finishBtn.offsetHeight || 52;
+  let left = pt.x - bw/2, top = pt.y - bh - 24;
+  left = Math.max(6, Math.min(window.innerWidth - bw - 6, left));
+  top = Math.max(6, top);
+  finishBtn.style.left = left + 'px'; finishBtn.style.top = top + 'px';
 }
 function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1600); }
 
@@ -150,7 +191,7 @@ function renderAll(){
   marksG.innerHTML = '';
   for (const s of segs) drawSeg(s);
   const tot = segs.reduce((a,s)=>a+segLen(s),0);
-  infoEl.innerHTML = `<b>Derin kesim</b><br>${segs.length} çizgi · ${tot.toFixed(1)} m`;
+  infoEl.innerHTML = `<b>${T.title}</b><br>${segs.length} ${T.lines} · ${tot.toFixed(1)} ${T.unit}`;
 }
 
 // --- sunucu ---
@@ -171,30 +212,31 @@ async function push(op, extra){
 async function addSeg(seg){
   segs.push(seg); renderAll();                       // iyimser gösterim
   const d = await push('add', { seg: { id:seg.id, x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2, ch:seg.ch } });
-  if (d && d.error){ toast('Kaydedilemedi'); }
+  if (d && d.error){ toast(T.notSaved); }
 }
 async function delSeg(id){
   const d = await push('del', { id });
-  if (d && d.error === 'forbidden'){ toast('Silme yetkin yok'); }
+  if (d && d.error === 'forbidden'){ toast(T.noDelRight); }
 }
 async function clearAll(){
   if (ROLE !== 'boss') return;
-  if (!confirm('Bütün işaretler silinsin mi? Geri alınamaz.')) return;
+  if (!confirm(T.clearConfirm)) return;
   const d = await push('clear', {});
-  if (d && d.error) toast('Yetki yok');
+  if (d && d.error) toast(T.noDelRight);
 }
 
 // --- mod ---
 function setMode(m){
   mode = m; chain = []; chainId = null; liveG.innerHTML = '';
-  modeEl.textContent = m === 'draw' ? 'ÇİZ' : m === 'del' ? 'SİL' : 'GEZ';
+  modeEl.textContent = m === 'draw' ? T.mDraw : m === 'del' ? T.mDel : T.mPan;
   modeEl.style.color = m === 'draw' ? '#e40000' : m === 'del' ? '#ffb020' : '#8fbcff';
   [...bar.querySelectorAll('button[data-m]')].forEach(b=>b.classList.toggle('on', b.dataset.m === m));
+  updateFinishBtn();
 }
 // zinciri bitir
 function finishChain(){
-  if (chain.length) toast('Sonlandırıldı');
-  chain = []; chainId = null; liveG.innerHTML = '';
+  if (chain.length) toast(T.finished);
+  chain = []; chainId = null; liveG.innerHTML = ''; updateFinishBtn();
 }
 // geri al: çizim sürüyorsa son noktayı/çizgiyi, boştaysa kendi son çizgimi
 function undo(){
@@ -205,9 +247,10 @@ function undo(){
     chain.pop();
     liveG.innerHTML = '';
     if (chain.length === 1) snapMarker(chain[0]);
-    toast('Son nokta geri alındı');
+    updateFinishBtn();
+    toast(T.undone);
   } else if (chain.length === 1){
-    chain = []; chainId = null; liveG.innerHTML = ''; toast('İptal');
+    chain = []; chainId = null; liveG.innerHTML = ''; updateFinishBtn(); toast(T.cancel);
   } else {
     undoMine();
   }
@@ -320,21 +363,21 @@ root.addEventListener('pointercancel', e=>{ pts.delete(e.pointerId); if(pts.size
 function handleTap(cx, cy){
   if (mode === 'draw'){
     const raw = toDXF(cx, cy); const s = snap(raw.x, raw.y);
-    if (!s.ok){ toast('Köşe / kesişim noktasına bas'); return; }
+    if (!s.ok){ toast(T.tapNode); return; }
     const p = { x: s.x, y: s.y };
     if (chain.length === 0){
       chainId = CID + '-' + Date.now().toString(36);
-      chain = [p]; liveG.innerHTML=''; snapMarker(p); toast('Sonraki noktaya bas');
+      chain = [p]; liveG.innerHTML=''; snapMarker(p); updateFinishBtn(); toast(T.nextPoint);
     } else {
       const prev = chain[chain.length-1];
       chain.push(p);
       const seg = { id: chainId + '-' + (chain.length-1), x1:prev.x, y1:prev.y, x2:p.x, y2:p.y, ch: chainId };
-      addSeg(seg); liveG.innerHTML='';
-      toast(`+${segLen(seg).toFixed(1)} m — devam veya Sonlandır`);
+      addSeg(seg); liveG.innerHTML=''; updateFinishBtn();
+      toast(T.added(segLen(seg).toFixed(1)));
     }
   } else if (mode === 'del'){
     const s = nearestSeg(cx, cy);
-    if (s) delSeg(s.id); else toast('Çizgiye yakın bas');
+    if (s) delSeg(s.id); else toast(T.tapNearLine);
   }
 }
 
@@ -365,7 +408,7 @@ function toUserFromVB(screenPt, vbArr){
 
 // ================== DXF indir ==================
 async function downloadDXF(){
-  toast('DXF hazırlanıyor…');
+  toast(T.dxfPrep);
   try{
     const base = await (await fetch('/kesim/base.dxf', {cache:'no-store'})).text();
     let ent = '';
@@ -379,7 +422,7 @@ async function downloadDXF(){
     a.download = `derin_kesim_${new Date().toISOString().slice(0,10)}.dxf`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  }catch(e){ toast('DXF hatası'); }
+  }catch(e){ toast(T.dxfErr); }
 }
 
 // ================== arayüz kur ==================
@@ -390,23 +433,27 @@ function mkBtn(label, fn, attrs){
 }
 function sep(){ const s=document.createElement('div'); s.className='sep'; bar.appendChild(s); }
 
-mkBtn('✏️ Çiz', ()=>setMode('draw'), {m:'draw'});
-mkBtn('✋ Gez', ()=>setMode('pan'), {m:'pan'});
-const bFin = mkBtn('✔ Sonlandır', finishChain); bFin.classList.add('go');
-mkBtn('↶ Geri Al', undo);
-if (ROLE === 'boss'){ mkBtn('🗑️ Sil', ()=>setMode('del'), {m:'del'}); }
-sep();
-mkBtn('➕', ()=>zoomAt(0.75));
-mkBtn('➖', ()=>zoomAt(1.33));
-mkBtn('⤢ Sığdır', fit);
-sep();
-mkBtn('⬇️ DXF', downloadDXF);
-if (ROLE === 'boss') mkBtn('♻️ Temizle', clearAll);
+mkBtn(T.draw, ()=>setMode('draw'), {m:'draw'});
+mkBtn(T.pan, ()=>setMode('pan'), {m:'pan'});
+mkBtn(T.undo, undo);
+if (ROLE === 'boss'){
+  mkBtn(T.del, ()=>setMode('del'), {m:'del'});
+  sep();
+  mkBtn(T.zin, ()=>zoomAt(0.75));
+  mkBtn(T.zout, ()=>zoomAt(1.33));
+  mkBtn(T.fit, fit);
+  sep();
+  mkBtn(T.dxf, downloadDXF);
+  mkBtn(T.clear, clearAll);
+}
+// yüzen Sonlandır butonu
+finishBtn.textContent = T.finish;
+finishBtn.addEventListener('click', finishChain);
 
 async function undoMine(){
   // kendi çizdiğim en son segment
   for (let i=segs.length-1;i>=0;i--){ if (segs[i].by === CID){ await delSeg(segs[i].id); return; } }
-  toast('Geri alınacak çizgin yok');
+  toast(T.nothingUndo);
 }
 
 // manifesti role'e göre ayarla (ana ekran uygulama adı/başlangıç adresi)
@@ -418,12 +465,13 @@ try {
 
 // başlat
 async function boot(){
+  infoEl.textContent = T.loading;
   try{
     const txt = await (await fetch('/kesim/plan.svg?v=3', {cache:'no-store'})).text();
     const sdoc = new DOMParser().parseFromString(txt, 'image/svg+xml');
     const src = sdoc.documentElement;
     [...src.childNodes].forEach(n=>{ if(n.nodeType===1) planG.appendChild(document.importNode(n,true)); });
-  }catch(e){ infoEl.textContent='Plan yüklenemedi'; }
+  }catch(e){ infoEl.textContent=T.planErr; }
   fit(); setMode('pan');
   try { const sp = await (await fetch('/kesim/snap.json?v=1', {cache:'force-cache'})).json(); buildSnap(sp); } catch(e){}
   await pull();
