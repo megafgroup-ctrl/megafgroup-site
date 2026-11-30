@@ -202,9 +202,9 @@ async function kesim(request, env, url) {
     const idx = data.segs.findIndex(x => x.id === id);
     if (idx < 0) return jsonRes({ error: 'not-found' }, 404);
     const seg = data.segs[idx];
-    // Sahip her şeyi silebilir; saha yalnızca kendi çizdiğini (son ~1 saat) geri alabilir.
-    const ownRecent = body.by && seg.by === body.by && (Date.now() - (seg.t || 0) < 3600e3);
-    if (!isOwner && !ownRecent) return jsonRes({ error: 'forbidden' }, 403);
+    // Sahip her şeyi silebilir; saha yalnızca kendi çizdiğini (zaman sınırı yok) silebilir.
+    const own = body.by && seg.by === body.by;
+    if (!isOwner && !own) return jsonRes({ error: 'forbidden' }, 403);
     data.segs.splice(idx, 1);
   } else if (op === 'clear') {
     if (!isOwner) return jsonRes({ error: 'forbidden' }, 403);

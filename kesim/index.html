@@ -211,7 +211,7 @@ async function push(op, extra){
 }
 async function addSeg(seg){
   segs.push(seg); renderAll();                       // iyimser gösterim
-  const d = await push('add', { seg: { id:seg.id, x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2, ch:seg.ch } });
+  const d = await push('add', { seg: { id:seg.id, x1:seg.x1, y1:seg.y1, x2:seg.x2, y2:seg.y2, ch:seg.ch, by: CID } });
   if (d && d.error){ toast(T.notSaved); }
 }
 async function delSeg(id){
