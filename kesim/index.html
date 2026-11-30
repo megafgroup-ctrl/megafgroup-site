@@ -78,6 +78,36 @@ let pendingStart = null;            // çizimde ilk nokta (DXF koord)
 let lastV = -1;
 
 const disp = y => SUMY - y;         // DXF y -> ekran y
+
+// ---- snap (köşe/kesişim yakalama) ----
+let SNAP = []; const sgrid = new Map(); const SCELL = 12;
+const skey = (cx, cy) => cx + '_' + cy;
+function buildSnap(arr){
+  SNAP = arr;
+  for (let i = 0; i < arr.length; i++){
+    const k = skey(Math.floor(arr[i][0]/SCELL), Math.floor(arr[i][1]/SCELL));
+    let b = sgrid.get(k); if (!b){ b = []; sgrid.set(k, b); } b.push(i);
+  }
+}
+function snap(x, y){
+  if (!SNAP.length) return { x, y, hit: false };
+  const cx = Math.floor(x/SCELL), cy = Math.floor(y/SCELL);
+  let best = null, bd = Infinity, needed = 1, r = 0;
+  while (r <= needed && r < 600){
+    for (let gx = cx-r; gx <= cx+r; gx++) for (let gy = cy-r; gy <= cy+r; gy++){
+      if (r > 0 && gx > cx-r && gx < cx+r && gy > cy-r && gy < cy+r) continue; // yalnız dış halka
+      const b = sgrid.get(skey(gx, gy)); if (!b) continue;
+      for (const i of b){ const dx = SNAP[i][0]-x, dy = SNAP[i][1]-y, d = dx*dx+dy*dy; if (d < bd){ bd = d; best = SNAP[i]; } }
+    }
+    if (best) needed = Math.ceil(Math.sqrt(bd)/SCELL) + 1;
+    r++;
+  }
+  const w = root.clientWidth || window.innerWidth || 400;
+  const uPx = vb[2] / w;                 // birim / px
+  const distPx = best ? Math.sqrt(bd)/uPx : Infinity;
+  return { x: best ? best[0] : x, y: best ? best[1] : y, ok: !!best && distPx <= SNAP_TOL };
+}
+const SNAP_TOL = 32;                     // bu px'ten uzaksa kabul etme
 let epR = 8;                        // uç nokta yarıçapı (ekranda sabit ~5px)
 function setVB(){
   root.setAttribute('viewBox', vb.join(' '));
@@ -166,12 +196,30 @@ function setMode(m){
 // --- rubber band (çizimde ilk noktadan parmağa) ---
 function showRubber(a, cx, cy){
   liveG.innerHTML = '';
-  const u = toUser(cx, cy);
+  const raw = toDXF(cx, cy); const s = snap(raw.x, raw.y);
+  const cur = s.ok ? { x: s.x, y: s.y } : raw;
   const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
   ln.setAttribute('class','rubber'); ln.setAttribute('x1',a.x); ln.setAttribute('y1',disp(a.y));
-  ln.setAttribute('x2',u.x); ln.setAttribute('y2',u.y); liveG.appendChild(ln);
+  ln.setAttribute('x2',cur.x); ln.setAttribute('y2',disp(cur.y)); liveG.appendChild(ln);
+  // başlangıç noktası
   const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
   c.setAttribute('class','ep'); c.setAttribute('cx',a.x); c.setAttribute('cy',disp(a.y));
+  c.setAttribute('r', epR.toFixed(3)); liveG.appendChild(c);
+  // yakalanan bitiş noktası göstergesi (yalnız köşe/kesişime yakınsa yeşil halka)
+  if (s.ok){
+    const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    ring.setAttribute('cx',cur.x); ring.setAttribute('cy',disp(cur.y)); ring.setAttribute('r',(epR*1.8).toFixed(3));
+    ring.setAttribute('fill','none'); ring.setAttribute('stroke','#00b140'); ring.setAttribute('stroke-width','2');
+    ring.setAttribute('vector-effect','non-scaling-stroke'); liveG.appendChild(ring);
+  }
+}
+function snapMarker(p){
+  const ring = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  ring.setAttribute('cx',p.x); ring.setAttribute('cy',disp(p.y)); ring.setAttribute('r',(epR*1.8).toFixed(3));
+  ring.setAttribute('fill','none'); ring.setAttribute('stroke','#00b140'); ring.setAttribute('stroke-width','2');
+  ring.setAttribute('vector-effect','non-scaling-stroke'); liveG.appendChild(ring);
+  const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('class','ep'); c.setAttribute('cx',p.x); c.setAttribute('cy',disp(p.y));
   c.setAttribute('r', epR.toFixed(3)); liveG.appendChild(c);
 }
 
@@ -251,8 +299,10 @@ root.addEventListener('pointercancel', e=>{ pts.delete(e.pointerId); if(pts.size
 
 function handleTap(cx, cy){
   if (mode === 'draw'){
-    const p = toDXF(cx, cy);
-    if (!pendingStart){ pendingStart = p; showRubber(p, cx, cy); toast('Bitiş noktasına bas'); }
+    const raw = toDXF(cx, cy); const s = snap(raw.x, raw.y);
+    if (!s.ok){ toast('Köşe / kesişim noktasına bas'); return; }
+    const p = { x: s.x, y: s.y };
+    if (!pendingStart){ pendingStart = p; liveG.innerHTML=''; snapMarker(p); toast('Bitiş noktasına bas'); }
     else { addSeg(pendingStart, p); pendingStart = null; liveG.innerHTML=''; }
   } else if (mode === 'del'){
     const s = nearestSeg(cx, cy);
@@ -340,12 +390,13 @@ try {
 // başlat
 async function boot(){
   try{
-    const txt = await (await fetch('/kesim/plan.svg?v=2', {cache:'no-store'})).text();
+    const txt = await (await fetch('/kesim/plan.svg?v=3', {cache:'no-store'})).text();
     const sdoc = new DOMParser().parseFromString(txt, 'image/svg+xml');
     const src = sdoc.documentElement;
     [...src.childNodes].forEach(n=>{ if(n.nodeType===1) planG.appendChild(document.importNode(n,true)); });
   }catch(e){ infoEl.textContent='Plan yüklenemedi'; }
   fit(); setMode('pan');
+  try { const sp = await (await fetch('/kesim/snap.json?v=1', {cache:'force-cache'})).json(); buildSnap(sp); } catch(e){}
   await pull();
   setInterval(pull, 3000);
 }
