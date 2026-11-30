@@ -175,15 +175,23 @@ function toDXF(clientX, clientY){
 }
 
 // --- çizim (marks) ---
+const RED = '#e40000', BLUE = '#1660ff';
+function isToday(t){
+  if (!t) return true;                 // yeni çizilen (henüz kaydedilmemiş) = bugün
+  const d = new Date(t), n = new Date();
+  return d.getFullYear()===n.getFullYear() && d.getMonth()===n.getMonth() && d.getDate()===n.getDate();
+}
 function segLen(s){ return Math.hypot(s.x2-s.x1, s.y2-s.y1); }
 function drawSeg(s){
+  const col = isToday(s.t) ? RED : BLUE;   // bugün kırmızı, geçmiş mavi
   const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
-  ln.setAttribute('class','mk'); ln.setAttribute('x1',s.x1); ln.setAttribute('y1',disp(s.y1));
+  ln.setAttribute('class','mk'); ln.style.stroke = col;
+  ln.setAttribute('x1',s.x1); ln.setAttribute('y1',disp(s.y1));
   ln.setAttribute('x2',s.x2); ln.setAttribute('y2',disp(s.y2)); ln.dataset.id = s.id;
   marksG.appendChild(ln);
   for (const [cx,cy] of [[s.x1,s.y1],[s.x2,s.y2]]){
     const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
-    c.setAttribute('class','ep'); c.setAttribute('cx',cx); c.setAttribute('cy',disp(cy));
+    c.setAttribute('class','ep'); c.style.fill = col; c.setAttribute('cx',cx); c.setAttribute('cy',disp(cy));
     c.setAttribute('r', epR.toFixed(3)); c.dataset.id = s.id; marksG.appendChild(c);
   }
 }
