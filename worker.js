@@ -142,7 +142,7 @@ async function sweep(env) {
       const raw = await env.VISITS.get(k.name);
       if (!raw) continue;
       let s; try { s = JSON.parse(raw); } catch (e) { await env.VISITS.delete(k.name); continue; }
-      if (now - (s.lastSeen || 0) > 90000) {
+      if (now - (s.lastSeen || 0) > 150000) {
         await finishVisit(env, '#' + k.name.slice(2), s, true);
         await env.VISITS.delete(k.name);
       }
