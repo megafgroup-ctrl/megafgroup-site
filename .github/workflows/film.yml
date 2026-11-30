@@ -1,0 +1,44 @@
+# Sitede her değişiklikten sonra tanıtım filmini (media/promo_<dil>.mp4) otomatik yeniden üretir.
+# Girdiler (site metinleri, bölüm videoları) değişmediyse film yeniden üretilmez.
+name: Tanıtım filmi
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'media/promo_*'
+      - 'img/poster_*'
+      - '_src/film/hashes.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: film
+  cancel-in-progress: true
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Araçlar
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-cjk fonts-noto-core
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+      - name: Filmi üret
+        run: python _src/film/make_film.py
+      - name: Değişiklik varsa gönder
+        run: |
+          if [ -n "$(git status --porcelain media img _src/film/hashes.json)" ]; then
+            git config user.name "megaf-film-bot"
+            git config user.email "actions@users.noreply.github.com"
+            git add media/promo_* img/poster_* _src/film/hashes.json
+            git commit -m "Tanıtım filmi otomatik güncellendi"
+            git push
+          else
+            echo "Film güncel."
+          fi
