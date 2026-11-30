@@ -48,8 +48,10 @@
   #info { position: fixed; top: 8px; left: 8px; background: rgba(15,17,21,.86); color: #fff; padding: 6px 10px;
           border-radius: 8px; font-size: 13px; line-height: 1.35; pointer-events: none; }
   #mode { position: fixed; top: 8px; right: 8px; background: rgba(15,17,21,.86); padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; }
-  #toast { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); background: #e40000; color: #fff;
-           padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: #e40000; color: #fff;
+           padding: 20px 34px; border-radius: 18px; font-size: 32px; font-weight: 800; line-height: 1.2;
+           max-width: 92vw; text-align: center; box-shadow: 0 6px 22px rgba(0,0,0,.5);
+           opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 60; }
   #toast.show { opacity: 1; }
   .sep { flex: 0 0 auto; width: 1px; align-self: stretch; background: #2a2f3a; margin: 4px 2px; }
 </style>
@@ -172,7 +174,7 @@ function updateFinishBtn(){
   top = Math.max(6, top);
   finishBtn.style.left = left + 'px'; finishBtn.style.top = top + 'px';
 }
-function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1600); }
+function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 2200); }
 
 // --- ekran -> SVG kullanıcı koordinatı ---
 function toUser(clientX, clientY){
