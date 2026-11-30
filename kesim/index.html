@@ -13,6 +13,18 @@
 <meta name="apple-mobile-web-app-title" content="Derin Kesim">
 <meta name="theme-color" content="#171a21">
 <link id="manifest" rel="manifest" href="/api/kesim-manifest">
+<script>
+// Manifesti Chrome okumadan ÖNCE role göre ayarla (boss/saha ayrı uygulama olarak yüklenebilsin)
+(function(){
+  var q = new URLSearchParams(location.search);
+  var p = (q.get('p')||'arazi1').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+  var r = q.get('r')==='boss' ? 'boss' : 'saha';
+  var t = (q.get('t')||'').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+  var mp = new URLSearchParams(); mp.set('p', p);
+  if (r==='boss'){ mp.set('r','boss'); if (t) mp.set('t', t); }
+  var el = document.getElementById('manifest'); if (el) el.href = '/api/kesim-manifest?' + mp.toString();
+})();
+</script>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #eee; }
