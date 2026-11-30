@@ -86,7 +86,7 @@ const STR = {
         added:m=>`+${m} m — devam veya Sonlandır`, undone:'Son nokta geri alındı', cancel:'İptal',
         finished:'Sonlandırıldı', tapNearLine:'Çizgiye yakın bas', noDelRight:'Silme yetkin yok',
         notSaved:'Kaydedilemedi', nothingUndo:'Geri alınacak çizgin yok', dxfPrep:'DXF hazırlanıyor…',
-        dxfErr:'DXF hatası', planErr:'Plan yüklenemedi', clearConfirm:'Bütün işaretler silinsin mi? Geri alınamaz.' },
+        dxfErr:'DXF hatası', planErr:'Plan yüklenemedi', deleted:'Silindi', clearConfirm:'Bütün işaretler silinsin mi? Geri alınamaz.' },
   ru: { draw:'✏️ Чертить', pan:'✋ Двигать', finish:'✔ Завершить', undo:'↶ Отменить', del:'🗑️ Удалить',
         zin:'➕', zout:'➖', fit:'⤢ Весь план', dxf:'⬇️ DXF', clear:'♻️ Очистить',
         mDraw:'ЧЕРЧЕНИЕ', mPan:'ДВИЖЕНИЕ', mDel:'УДАЛЕНИЕ', loading:'Загрузка…', title:'Глубокий рез', lines:'линий', unit:'м',
@@ -94,7 +94,7 @@ const STR = {
         added:m=>`+${m} м — дальше или Завершить`, undone:'Последняя точка отменена', cancel:'Отмена',
         finished:'Завершено', tapNearLine:'Нажми ближе к линии', noDelRight:'Нет прав на удаление',
         notSaved:'Не сохранено', nothingUndo:'Нечего отменять', dxfPrep:'Готовится DXF…',
-        dxfErr:'Ошибка DXF', planErr:'План не загрузился', clearConfirm:'Удалить все отметки? Это необратимо.' },
+        dxfErr:'Ошибка DXF', planErr:'План не загрузился', deleted:'Удалено', clearConfirm:'Удалить все отметки? Это необратимо.' },
 };
 const LANG = (ROLE === 'boss') ? 'tr' : 'ru';
 const T = STR[LANG];
@@ -377,7 +377,8 @@ function handleTap(cx, cy){
     }
   } else if (mode === 'del'){
     const s = nearestSeg(cx, cy);
-    if (s) delSeg(s.id); else toast(T.tapNearLine);
+    if (s){ delSeg(s.id); setMode('pan'); toast(T.deleted); }   // bir silme sonrası modu kapat
+    else toast(T.tapNearLine);
   }
 }
 
