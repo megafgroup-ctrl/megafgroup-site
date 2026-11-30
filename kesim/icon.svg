@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#171a21"/>
+  <rect x="40" y="40" width="432" height="432" rx="72" fill="#0f1115"/>
+  <line x1="130" y1="360" x2="382" y2="168" stroke="#e40000" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="130" cy="360" r="30" fill="#e40000" stroke="#fff" stroke-width="8"/>
+  <circle cx="382" cy="168" r="30" fill="#e40000" stroke="#fff" stroke-width="8"/>
+  <text x="256" y="452" font-family="Arial, sans-serif" font-size="70" font-weight="700" fill="#ffffff" text-anchor="middle">KESİM</text>
+</svg>

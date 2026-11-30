@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<title>Derin Kesim İşaretleme — Megaf Group</title>
+<link rel="apple-touch-icon" href="/kesim/apple-touch-icon.png">
+<link rel="icon" href="/kesim/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Derin Kesim">
+<meta name="theme-color" content="#171a21">
+<link id="manifest" rel="manifest" href="/api/kesim-manifest">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: #0f1115; color: #eee; }
+  #stage { position: fixed; inset: 0 0 var(--bar, 64px) 0; background: #fff; touch-action: none; }
+  #root { width: 100%; height: 100%; display: block; }
+  #plan polyline { vector-effect: non-scaling-stroke; stroke: #222; stroke-width: 0.9px; fill: none; }
+  .mk { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 3px; stroke-linecap: round; fill: none; }
+  .ep { fill: #e40000; stroke: #fff; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .rubber { vector-effect: non-scaling-stroke; stroke: #e40000; stroke-width: 2px; stroke-dasharray: 6 5; fill: none; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; min-height: 64px; background: #171a21; border-top: 1px solid #2a2f3a;
+         display: flex; gap: 6px; align-items: center; padding: 8px; overflow-x: auto; }
+  button.tool { flex: 0 0 auto; background: #232834; color: #eee; border: 1px solid #333a49; border-radius: 10px;
+         padding: 10px 12px; font-size: 14px; font-weight: 600; min-height: 46px; display: flex; align-items: center; gap: 6px; }
+  button.tool:active { transform: scale(.96); }
+  button.tool.on { background: #e40000; border-color: #e40000; color: #fff; }
+  button.tool.ghost { background: transparent; }
+  #info { position: fixed; top: 8px; left: 8px; background: rgba(15,17,21,.86); color: #fff; padding: 6px 10px;
+          border-radius: 8px; font-size: 13px; line-height: 1.35; pointer-events: none; }
+  #mode { position: fixed; top: 8px; right: 8px; background: rgba(15,17,21,.86); padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+  #toast { position: fixed; left: 50%; top: 56px; transform: translateX(-50%); background: #e40000; color: #fff;
+           padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  .sep { flex: 0 0 auto; width: 1px; align-self: stretch; background: #2a2f3a; margin: 4px 2px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="root" xmlns="http://www.w3.org/2000/svg">
+    <g id="plan"></g>
+    <g id="marks"></g>
+    <g id="live"></g>
+  </svg>
+</div>
+<div id="info">Yükleniyor…</div>
+<div id="mode">GEZ</div>
+<div id="toast"></div>
+<div id="bar"></div>
+
+<script>
+const META = {"sumy":6901.84325885748,"vb":[-1180.9579587694602,1720.1321508522587,4505.4705169251565,3461.5789571529626]};
+const Q = new URLSearchParams(location.search);
+const PLAN = (Q.get('p')||'arazi1').replace(/[^a-zA-Z0-9_-]/g,'').slice(0,40);
+const ROLE = Q.get('r') === 'boss' ? 'boss' : 'saha';
+const TOKEN = Q.get('t') || '';
+const SUMY = META.sumy;
+// kalıcı istemci kimliği (kendi çizdiğini geri alabilmek için)
+let CID = localStorage.getItem('kesim_cid');
+if (!CID) { CID = 'c' + Math.random().toString(36).slice(2,9); localStorage.setItem('kesim_cid', CID); }
+
+const root = document.getElementById('root');
+const planG = document.getElementById('plan');
+const marksG = document.getElementById('marks');
+const liveG = document.getElementById('live');
+const infoEl = document.getElementById('info');
+const modeEl = document.getElementById('mode');
+const toastEl = document.getElementById('toast');
+const bar = document.getElementById('bar');
+
+let vb = META.vb.slice();          // [x,y,w,h] görünüm
+let segs = [];                      // {id,x1,y1,x2,y2,by} DXF koordinatında
+let mode = 'pan';                   // pan | draw | del
+let pendingStart = null;            // çizimde ilk nokta (DXF koord)
+let lastV = -1;
+
+const disp = y => SUMY - y;         // DXF y -> ekran y
+function setVB(){ root.setAttribute('viewBox', vb.join(' ')); }
+function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1600); }
+
+// --- ekran -> SVG kullanıcı koordinatı ---
+function toUser(clientX, clientY){
+  const ctm = root.getScreenCTM().inverse();
+  const p = new DOMPoint(clientX, clientY).matrixTransform(ctm);
+  return { x: p.x, y: p.y };           // x=DXF x, y=ekran(disp) y
+}
+// ekran noktası -> DXF koordinatı
+function toDXF(clientX, clientY){
+  const u = toUser(clientX, clientY);
+  return { x: u.x, y: SUMY - u.y };
+}
+
+// --- çizim (marks) ---
+function segLen(s){ return Math.hypot(s.x2-s.x1, s.y2-s.y1); }
+function drawSeg(s){
+  const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+  ln.setAttribute('class','mk'); ln.setAttribute('x1',s.x1); ln.setAttribute('y1',disp(s.y1));
+  ln.setAttribute('x2',s.x2); ln.setAttribute('y2',disp(s.y2)); ln.dataset.id = s.id;
+  marksG.appendChild(ln);
+  for (const [cx,cy] of [[s.x1,s.y1],[s.x2,s.y2]]){
+    const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    c.setAttribute('class','ep'); c.setAttribute('cx',cx); c.setAttribute('cy',disp(cy));
+    c.setAttribute('r', (META.vb[2]*0.003).toFixed(2)); c.dataset.id = s.id; marksG.appendChild(c);
+  }
+}
+function renderAll(){
+  marksG.innerHTML = '';
+  for (const s of segs) drawSeg(s);
+  const tot = segs.reduce((a,s)=>a+segLen(s),0);
+  infoEl.innerHTML = `<b>Derin kesim</b><br>${segs.length} çizgi · ${tot.toFixed(1)} m`;
+}
+
+// --- sunucu ---
+async function pull(){
+  try{
+    const r = await fetch(`/api/kesim?p=${PLAN}`, {cache:'no-store'});
+    const d = await r.json();
+    if (d && Array.isArray(d.segs) && d.v !== lastV){ segs = d.segs; lastV = d.v; renderAll(); }
+  }catch(e){}
+}
+async function push(op, extra){
+  const body = Object.assign({ op, token: TOKEN, by: CID }, extra);
+  const r = await fetch(`/api/kesim?p=${PLAN}`, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)});
+  const d = await r.json();
+  if (d && Array.isArray(d.segs)){ segs = d.segs; lastV = d.v; renderAll(); }
+  return d;
+}
+async function addSeg(a, b){
+  const id = CID + '-' + Date.now().toString(36);
+  const seg = { id, x1:a.x, y1:a.y, x2:b.x, y2:b.y };
+  segs.push(seg); renderAll();                       // iyimser gösterim
+  const d = await push('add', { seg: Object.assign({}, seg) });
+  if (d && d.error){ toast('Kaydedilemedi'); }
+  else toast(`Kaydedildi · ${segLen(seg).toFixed(1)} m`);
+}
+async function delSeg(id){
+  const d = await push('del', { id });
+  if (d && d.error === 'forbidden'){ toast('Silme yetkin yok'); }
+}
+async function clearAll(){
+  if (ROLE !== 'boss') return;
+  if (!confirm('Bütün işaretler silinsin mi? Geri alınamaz.')) return;
+  const d = await push('clear', {});
+  if (d && d.error) toast('Yetki yok');
+}
+
+// --- mod ---
+function setMode(m){
+  mode = m; pendingStart = null; liveG.innerHTML = '';
+  modeEl.textContent = m === 'draw' ? 'ÇİZ' : m === 'del' ? 'SİL' : 'GEZ';
+  modeEl.style.color = m === 'draw' ? '#e40000' : m === 'del' ? '#ffb020' : '#8fbcff';
+  [...bar.querySelectorAll('button[data-m]')].forEach(b=>b.classList.toggle('on', b.dataset.m === m));
+}
+
+// --- rubber band (çizimde ilk noktadan parmağa) ---
+function showRubber(a, cx, cy){
+  liveG.innerHTML = '';
+  const u = toUser(cx, cy);
+  const ln = document.createElementNS('http://www.w3.org/2000/svg','line');
+  ln.setAttribute('class','rubber'); ln.setAttribute('x1',a.x); ln.setAttribute('y1',disp(a.y));
+  ln.setAttribute('x2',u.x); ln.setAttribute('y2',u.y); liveG.appendChild(ln);
+  const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('class','ep'); c.setAttribute('cx',a.x); c.setAttribute('cy',disp(a.y));
+  c.setAttribute('r',(META.vb[2]*0.003).toFixed(2)); liveG.appendChild(c);
+}
+
+// --- en yakın segment (sil modu) ---
+function nearestSeg(cx, cy){
+  const p = toDXF(cx, cy);
+  const tolUser = vb[2]*0.02; // görünümün %2'si
+  let best=null, bd=Infinity;
+  for (const s of segs){
+    const d = ptSegDist(p.x,p.y, s.x1,s.y1, s.x2,s.y2);
+    if (d<bd){ bd=d; best=s; }
+  }
+  return (best && bd<=tolUser) ? best : null;
+}
+function ptSegDist(px,py,ax,ay,bx,by){
+  const dx=bx-ax, dy=by-ay; const L=dx*dx+dy*dy || 1e-9;
+  let t=((px-ax)*dx+(py-ay)*dy)/L; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(ax+t*dx), py-(ay+t*dy));
+}
+
+// ================== POINTER: pan / pinch / tap ==================
+const pts = new Map();
+let panLast=null, pinch=null, downInfo=null;
+
+root.addEventListener('pointerdown', e=>{
+  root.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (pts.size === 1){
+    panLast = {x:e.clientX, y:e.clientY};
+    downInfo = {x:e.clientX, y:e.clientY, t:Date.now(), moved:false};
+  } else if (pts.size === 2){
+    const a=[...pts.values()]; pinch = { d: dist(a[0],a[1]), vb: vb.slice(), mid: mid(a[0],a[1]) };
+    panLast = null; downInfo = null; liveG.innerHTML=''; // çizim başlangıcını iptal etme ama rubber temizle
+  }
+});
+root.addEventListener('pointermove', e=>{
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  const a=[...pts.values()];
+  if (pts.size === 2 && pinch){
+    const nd = dist(a[0],a[1]); const scale = pinch.d / (nd||1);
+    const m0 = toUserFromVB(pinch.mid, pinch.vb);
+    let nw = pinch.vb[2]*scale, nh = pinch.vb[3]*scale;
+    nw = clampW(nw); nh = nw * (pinch.vb[3]/pinch.vb[2]);
+    const curMid = mid(a[0],a[1]);
+    vb[2]=nw; vb[3]=nh;
+    // orta noktayı sabit tut
+    const rect = root.getBoundingClientRect();
+    vb[0] = m0.x - (curMid.x-rect.left)/rect.width * nw;
+    vb[1] = m0.y - (curMid.y-rect.top)/rect.height * nh;
+    setVB(); return;
+  }
+  if (pts.size === 1){
+    if (downInfo){ if (Math.hypot(e.clientX-downInfo.x, e.clientY-downInfo.y) > 8) downInfo.moved = true; }
+    if (mode === 'draw' && pendingStart){ showRubber(pendingStart, e.clientX, e.clientY); return; }
+    if (panLast){
+      const rect = root.getBoundingClientRect();
+      vb[0] -= (e.clientX-panLast.x)/rect.width * vb[2];
+      vb[1] -= (e.clientY-panLast.y)/rect.height * vb[3];
+      panLast = {x:e.clientX, y:e.clientY}; setVB();
+    }
+  }
+});
+function endPtr(e){
+  const was1 = pts.size === 1;
+  const tap = downInfo && !downInfo.moved && (Date.now()-downInfo.t < 600);
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 1){ const o=[...pts.values()][0]; panLast={x:o.x,y:o.y}; }
+  if (pts.size === 0) panLast = null;
+
+  if (was1 && tap){ handleTap(e.clientX, e.clientY); }
+  downInfo = null;
+}
+root.addEventListener('pointerup', endPtr);
+root.addEventListener('pointercancel', e=>{ pts.delete(e.pointerId); if(pts.size<2)pinch=null; if(pts.size===0){panLast=null;downInfo=null;} });
+
+function handleTap(cx, cy){
+  if (mode === 'draw'){
+    const p = toDXF(cx, cy);
+    if (!pendingStart){ pendingStart = p; showRubber(p, cx, cy); toast('Bitiş noktasına bas'); }
+    else { addSeg(pendingStart, p); pendingStart = null; liveG.innerHTML=''; }
+  } else if (mode === 'del'){
+    const s = nearestSeg(cx, cy);
+    if (s) delSeg(s.id); else toast('Çizgiye yakın bas');
+  }
+}
+
+// --- zoom butonları / tekerlek ---
+function zoomAt(factor, cx, cy){
+  const rect = root.getBoundingClientRect();
+  const mx = cx==null ? rect.left+rect.width/2 : cx;
+  const my = cy==null ? rect.top+rect.height/2 : cy;
+  const u = toUser(mx, my);
+  let nw = clampW(vb[2]*factor); let nh = nw*(vb[3]/vb[2]);
+  vb[0] = u.x - (mx-rect.left)/rect.width*nw;
+  vb[1] = u.y - (my-rect.top)/rect.height*nh;
+  vb[2]=nw; vb[3]=nh; setVB();
+}
+root.addEventListener('wheel', e=>{ e.preventDefault(); zoomAt(e.deltaY>0?1.15:0.87, e.clientX, e.clientY); }, {passive:false});
+
+function clampW(w){ const full=META.vb[2]; return Math.max(full*0.004, Math.min(full*1.6, w)); }
+function fit(){ vb = META.vb.slice(); setVB(); }
+
+// helpers
+function dist(a,b){ return Math.hypot(a.x-b.x,a.y-b.y); }
+function mid(a,b){ return {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; }
+function toUserFromVB(screenPt, vbArr){
+  const rect = root.getBoundingClientRect();
+  return { x: vbArr[0] + (screenPt.x-rect.left)/rect.width*vbArr[2],
+           y: vbArr[1] + (screenPt.y-rect.top)/rect.height*vbArr[3] };
+}
+
+// ================== DXF indir ==================
+async function downloadDXF(){
+  toast('DXF hazırlanıyor…');
+  try{
+    const base = await (await fetch('/kesim/base.dxf', {cache:'no-store'})).text();
+    let ent = '';
+    for (const s of segs){
+      ent += `0\nLINE\n8\nDERIN_KESIM\n10\n${s.x1}\n20\n${s.y1}\n30\n0.0\n11\n${s.x2}\n21\n${s.y2}\n31\n0.0\n`;
+    }
+    const out = base.replace('999\n__MARKS__\n', ent);
+    const blob = new Blob([out], {type:'application/dxf'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `derin_kesim_${new Date().toISOString().slice(0,10)}.dxf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  }catch(e){ toast('DXF hatası'); }
+}
+
+// ================== arayüz kur ==================
+function mkBtn(label, fn, attrs){
+  const b = document.createElement('button'); b.className='tool'; b.innerHTML=label;
+  if (attrs) for (const k in attrs) b.dataset[k]=attrs[k];
+  b.addEventListener('click', fn); bar.appendChild(b); return b;
+}
+function sep(){ const s=document.createElement('div'); s.className='sep'; bar.appendChild(s); }
+
+mkBtn('✏️ Çiz', ()=>setMode('draw'), {m:'draw'});
+mkBtn('✋ Gez', ()=>setMode('pan'), {m:'pan'});
+if (ROLE === 'saha') mkBtn('↶ Geri Al', undoMine);
+if (ROLE === 'boss'){ mkBtn('🗑️ Sil', ()=>setMode('del'), {m:'del'}); }
+sep();
+mkBtn('➕', ()=>zoomAt(0.75));
+mkBtn('➖', ()=>zoomAt(1.33));
+mkBtn('⤢ Sığdır', fit);
+sep();
+mkBtn('⬇️ DXF', downloadDXF);
+if (ROLE === 'boss') mkBtn('♻️ Temizle', clearAll);
+
+async function undoMine(){
+  // kendi çizdiğim en son segment
+  for (let i=segs.length-1;i>=0;i--){ if (segs[i].by === CID){ await delSeg(segs[i].id); return; } }
+  toast('Geri alınacak çizgin yok');
+}
+
+// manifesti role'e göre ayarla (ana ekran uygulama adı/başlangıç adresi)
+try {
+  const mp = new URLSearchParams();
+  mp.set('p', PLAN); mp.set('r', ROLE); if (TOKEN) mp.set('t', TOKEN);
+  document.getElementById('manifest').href = '/api/kesim-manifest?' + mp.toString();
+} catch(e){}
+
+// başlat
+async function boot(){
+  try{
+    const txt = await (await fetch('/kesim/plan.svg', {cache:'force-cache'})).text();
+    const sdoc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+    const src = sdoc.documentElement;
+    [...src.childNodes].forEach(n=>{ if(n.nodeType===1) planG.appendChild(document.importNode(n,true)); });
+  }catch(e){ infoEl.textContent='Plan yüklenemedi'; }
+  fit(); setMode('pan');
+  await pull();
+  setInterval(pull, 3000);
+}
+boot();
+</script>
+</body>
+</html>

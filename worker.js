@@ -157,6 +157,92 @@ async function tgSetup(env) {
   return new Response('Sohbet numarası eksik.', { headers: h });
 }
 
+// === Derin kesim işaretleme aracı (saha + canlı izleme) ===
+// Her plan için sahip (silme/temizleme yetkili) anahtarı. Saha linki anahtarsız.
+const KESIM_OWNERS = { arazi1: 'uSARFGwMPkFT' };
+const jsonRes = (o, status = 200) => new Response(JSON.stringify(o), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+});
+
+async function kesim(request, env, url) {
+  if (!env.VISITS) return jsonRes({ error: 'kv-missing' }, 500);
+  const plan = (url.searchParams.get('p') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  if (!plan) return jsonRes({ error: 'no-plan' }, 400);
+  const key = 'kesim:' + plan;
+
+  if (request.method === 'GET') {
+    const raw = await env.VISITS.get(key);
+    const data = raw ? JSON.parse(raw) : { segs: [], v: 0 };
+    return jsonRes(data);
+  }
+  if (request.method !== 'POST') return jsonRes({ error: 'method' }, 405);
+
+  let body;
+  try { body = await request.json(); } catch (e) { return jsonRes({ error: 'bad-json' }, 400); }
+  const op = body.op;
+  const owner = KESIM_OWNERS[plan];
+  const isOwner = owner && body.token === owner;
+
+  const raw = await env.VISITS.get(key);
+  const data = raw ? JSON.parse(raw) : { segs: [], v: 0 };
+
+  if (op === 'add') {
+    const s = body.seg || {};
+    const nums = ['x1', 'y1', 'x2', 'y2'].map(k => +s[k]);
+    if (nums.some(n => !isFinite(n))) return jsonRes({ error: 'bad-seg' }, 400);
+    const seg = {
+      id: String(s.id || Date.now() + '-' + Math.random().toString(36).slice(2, 7)).slice(0, 40),
+      x1: nums[0], y1: nums[1], x2: nums[2], y2: nums[3],
+      by: String(s.by || '').slice(0, 40), t: Date.now(),
+    };
+    if (data.segs.length >= 5000) return jsonRes({ error: 'full' }, 400);
+    if (!data.segs.some(x => x.id === seg.id)) data.segs.push(seg);
+  } else if (op === 'del') {
+    const id = String(body.id || '');
+    const idx = data.segs.findIndex(x => x.id === id);
+    if (idx < 0) return jsonRes({ error: 'not-found' }, 404);
+    const seg = data.segs[idx];
+    // Sahip her şeyi silebilir; saha yalnızca kendi çizdiğini (son ~1 saat) geri alabilir.
+    const ownRecent = body.by && seg.by === body.by && (Date.now() - (seg.t || 0) < 3600e3);
+    if (!isOwner && !ownRecent) return jsonRes({ error: 'forbidden' }, 403);
+    data.segs.splice(idx, 1);
+  } else if (op === 'clear') {
+    if (!isOwner) return jsonRes({ error: 'forbidden' }, 403);
+    data.segs = [];
+  } else {
+    return jsonRes({ error: 'bad-op' }, 400);
+  }
+  data.v = (data.v || 0) + 1;
+  await env.VISITS.put(key, JSON.stringify(data));
+  return jsonRes(data);
+}
+
+function kesimManifest(url) {
+  const p = (url.searchParams.get('p') || 'arazi1').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 40);
+  const r = url.searchParams.get('r') === 'boss' ? 'boss' : 'saha';
+  const t = (url.searchParams.get('t') || '').replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 40);
+  const qs = new URLSearchParams({ p });
+  if (r === 'boss') { qs.set('r', 'boss'); if (t) qs.set('t', t); }
+  const name = r === 'boss' ? 'Derin Kesim — İzleme' : 'Derin Kesim — Saha';
+  const short = r === 'boss' ? 'Kesim İzle' : 'Kesim Saha';
+  const manifest = {
+    name, short_name: short,
+    start_url: '/kesim/?' + qs.toString(),
+    scope: '/kesim/',
+    display: 'standalone',
+    orientation: 'any',
+    background_color: '#0f1115',
+    theme_color: '#171a21',
+    icons: [
+      { src: '/kesim/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/kesim/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    ],
+  };
+  return new Response(JSON.stringify(manifest), {
+    headers: { 'content-type': 'application/manifest+json', 'cache-control': 'no-store' },
+  });
+}
+
 function normEnv(env0) {
   return Object.assign({}, env0, {
     TG_TOKEN: env0.TG_TOKEN || env0.GT_TOKEN,
@@ -185,6 +271,8 @@ export default {
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
     if (url.pathname === '/api/tg-setup') return tgSetup(env);
+    if (url.pathname === '/api/kesim') return kesim(request, env, url);
+    if (url.pathname === '/api/kesim-manifest') return kesimManifest(url);
     return env.ASSETS.fetch(request);
   },
 };
