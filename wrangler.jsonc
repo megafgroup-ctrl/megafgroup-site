@@ -11,7 +11,7 @@
     { "binding": "VISITS", "id": "d06abe490fb845bbb5d11f48ca62aee0" }
   ],
   "triggers": {
-    "crons": ["*/3 * * * *"]
+    "crons": ["*/5 * * * *"]
   },
   "observability": { "enabled": true }
 }
