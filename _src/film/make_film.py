@@ -127,7 +127,7 @@ def render_pngs(T, lang, out):
         scenes.append(('card', shot('30_team', f'<div class="bg"></div><div class="top" style="top:150px"><h2>{esc(g("team_h"))}</h2>{team}</div>{logo}', False), {'dur': 6.0}))
         # 5 kapanış
         det = dict((a, b2) for a, b2 in (d.get('det') or e.get('det') or []))
-        contact = (f'<div class="c" style="margin-top:44px">+7 701 865 51 01<br>+90 534 397 89 13<br>Megaf.Group@gmail.com<br>'
+        contact = (f'<div class="c" style="margin-top:44px">Megaf.Group@gmail.com<br>'
                    f'<span style="color:#e8892b;font-weight:700">megafgroup.com</span></div>')
         scenes.append(('card', shot('40_outro', f'<div class="bg"></div><div class="top" style="top:260px"><div class="big">MEGAF<br><b>GROUP</b></div>'
                                     f'<h2 style="font-size:38px;margin-top:40px">{esc(g("c_h"))}</h2>{contact}</div>', False), {'dur': 6.0}))
