@@ -169,16 +169,15 @@ tr.g td{color:var(--or2);font-weight:700;font-size:14px;padding-top:26px}
 .adv svg{width:26px;height:26px;color:var(--or);display:block;margin-bottom:14px}
 /* contact */
 .contact{background:radial-gradient(90% 70% at 85% 0%,#163a63 0%,var(--bg) 60%)}
-.chair{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center}
-.chair figure{margin:0;position:relative}.chair img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:24px;display:block;box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
-.chair figure::after{content:"";position:absolute;inset:auto -14px -14px auto;width:42%;height:42%;border-right:3px solid var(--or);border-bottom:3px solid var(--or);border-radius:0 0 26px 0;pointer-events:none}
+.chair>div{max-width:880px}
+.chair figure{margin:0 0 22px}.chair img{width:150px;height:150px;object-fit:cover;border-radius:16px;display:block;border:2px solid rgba(232,119,46,.55)}
 .chair .kick{display:inline-block;color:var(--or2);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
 .chair h2{font-family:Unbounded;font-size:clamp(24px,3vw,38px);line-height:1.2;margin:0 0 22px}
 .chair .q{position:relative;padding-left:22px;border-left:3px solid var(--or)}.chair .q p{color:var(--con2);margin:0 0 14px;font-size:clamp(15px,1.2vw,17px)}
 .chair .q p:first-child{font-size:clamp(17px,1.5vw,20px);color:var(--ink);font-weight:500}
-.chair .sig{margin-top:22px;font-weight:700;color:var(--ink)}.chair .sig small{display:block;color:var(--mut);font-weight:700;font-size:15px}
-@media (max-width:800px){.chair{grid-template-columns:minmax(0,1fr)}.chair figure{max-width:380px}}
-[dir=rtl] .chair .q{padding-left:0;padding-right:22px;border-left:0;border-right:3px solid var(--or)}[dir=rtl] .chair figure::after{inset:auto auto -14px -14px;border-right:0;border-left:3px solid var(--or);border-radius:0 0 0 26px}
+.chair .sig{margin-top:22px}.chair .sig small{display:block;color:var(--mut);font-weight:700;font-size:15px}
+@media (max-width:600px){.chair img{width:120px;height:120px}}
+[dir=rtl] .chair .q{padding-left:0;padding-right:22px;border-left:0;border-right:3px solid var(--or)}
 .cform{margin-top:40px;padding:clamp(22px,3vw,36px);border-radius:22px;background:var(--bg2);border:1px solid var(--line)}
 .cform h3{font-family:Unbounded;font-size:clamp(19px,2vw,24px);margin:0 0 6px}.cform>p{color:var(--mut);margin:0 0 22px}
 .cform .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cform label{display:block}.cform label.w{grid-column:1/-1}
@@ -402,7 +401,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </div></section>
 
 <section class="band" id="chairman"><div class="wrap chair">
-  <figure><img src="/img/baskan.jpg" alt="Megaf Group" width="720" height="900" loading="lazy"></figure>
+  <figure><img src="/img/baskan.jpg?v=2" alt="Megaf Group" width="150" height="150" loading="lazy"></figure>
   <div><span class="kick" data-t="pm_k">Message de notre Président</span><h2 data-t="pm_h">Que notre nom soit la signature de la qualité</h2>
     <div class="q"><p data-t="pm_1">En fondant Megaf Group, nous avions un seul objectif : que chaque mètre carré de béton que nous coulons porte fièrement notre nom, même des décennies plus tard.</p><p data-t="pm_2">C’est pourquoi la technologie est au cœur de notre travail. Nous concevons nous-mêmes une grande partie de nos machines et apportons chaque innovation sur le chantier — de la production robotisée au suivi numérique. Notre but n’est pas seulement d’aller plus vite, mais de bien faire.</p><p data-t="pm_3">La qualité ne naît pas de l’absence d’erreurs, mais de la capacité à tirer une leçon de chacune et à prendre des mesures pour qu’elle ne se reproduise pas. L’expérience de chaque chantier devient la norme du suivant.</p><p data-t="pm_4">Notre ambition est d’apporter au monde une nouvelle approche de la construction de routes en béton et d’aérodromes. Nous travaillons pour le jour où le nom « Megaf Group » sera la première chose qui vient à l’esprit quand on pense à la qualité.</p></div>
     <div class="sig"><small data-t="pm_s">Fondateur et Président de Megaf Group</small></div></div>
