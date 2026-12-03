@@ -249,6 +249,28 @@ function normEnv(env0) {
   });
 }
 
+async function contact(request, env) {
+  const J = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+  if (request.method !== 'POST') return J({ ok: false }, 405);
+  let d; try { d = await request.json(); } catch (e) { return J({ ok: false }, 400); }
+  if (d.site) return J({ ok: true }); // bot tuzağı
+  const f = k => clip(String(d[k] ?? '').trim(), k === 'msg' ? 2000 : 120);
+  const name = f('name'), surname = f('surname'), email = f('email'), phone = f('phone'), msg = f('msg');
+  if (!name || !surname || !msg || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || phone.replace(/\D/g, '').length < 5) return J({ ok: false }, 400);
+  if (!env.TG_TOKEN) return J({ ok: false }, 503);
+  const cf = request.cf || {};
+  const loc = [cf.city, cf.country].filter(Boolean).join(', ');
+  const tel = phone.replace(/[^\d+]/g, '');
+  const text = `📩 <b>YENİ İLETİŞİM TALEBİ</b> — megafgroup.com\n\n` +
+    `👤 <b>${esc(name)} ${esc(surname)}</b>\n` +
+    `📧 ${esc(email)}\n` +
+    `📞 <a href="tel:${esc(tel)}">${esc(phone)}</a>\n\n` +
+    `💬 <b>Ne için:</b>\n${esc(msg)}\n\n` +
+    `🌐 Dil: ${esc(clip(d.lang, 5).toUpperCase())}${loc ? ' · ' + FLAG(cf.country) + ' ' + esc(loc) : ''}`;
+  const r = await tg(env, 'sendMessage', { text });
+  return J({ ok: !!r.ok }, r.ok ? 200 : 502);
+}
+
 export default {
   async scheduled(event, env0, ctx) {
     ctx.waitUntil(sweep(normEnv(env0)));
@@ -269,6 +291,7 @@ export default {
       return new Response(JSON.stringify({ city: cf.city || '', country: cf.country || '' }),
         { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
     }
+    if (url.pathname === '/api/contact') return contact(request, env);
     if (url.pathname === '/api/tg-setup') return tgSetup(env);
     if (url.pathname === '/api/kesim') return kesim(request, env, url);
     if (url.pathname === '/api/kesim-manifest') return kesimManifest(url);
