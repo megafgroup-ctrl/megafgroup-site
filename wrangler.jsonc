@@ -13,5 +13,9 @@
   "triggers": {
     "crons": ["*/5 * * * *"]
   },
+  "routes": [
+    { "pattern": "megafgroup.com", "custom_domain": true },
+    { "pattern": "www.megafgroup.com", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }
