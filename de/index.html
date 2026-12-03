@@ -169,15 +169,15 @@ tr.g td{color:var(--or2);font-weight:700;font-size:14px;padding-top:26px}
 .adv svg{width:26px;height:26px;color:var(--or);display:block;margin-bottom:14px}
 /* contact */
 .contact{background:radial-gradient(90% 70% at 85% 0%,#163a63 0%,var(--bg) 60%)}
-.chair>div{max-width:880px}
-.chair figure{margin:0 0 22px}.chair img{width:150px;height:150px;object-fit:cover;border-radius:16px;display:block;border:2px solid rgba(232,119,46,.55)}
+.chair>div{max-width:980px}.chair>div::after{content:"";display:table;clear:both}
+.chair figure{float:left;margin:4px 30px 14px 0}.chair img{width:225px;height:225px;object-fit:cover;border-radius:18px;display:block;border:2px solid rgba(232,119,46,.55)}
 .chair .kick{display:inline-block;color:var(--or2);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:12px}
-.chair h2{font-family:Unbounded;font-size:clamp(24px,3vw,38px);line-height:1.2;margin:0 0 22px}
-.chair .q{position:relative;padding-left:22px;border-left:3px solid var(--or)}.chair .q p{color:var(--con2);margin:0 0 14px;font-size:clamp(15px,1.2vw,17px)}
+.chair h2{font-family:Unbounded;font-size:clamp(24px,3vw,38px);line-height:1.2;margin:0 0 18px}
+.chair .q p{color:var(--con2);margin:0 0 14px;font-size:clamp(15px,1.2vw,17px)}
 .chair .q p:first-child{font-size:clamp(17px,1.5vw,20px);color:var(--ink);font-weight:500}
-.chair .sig{margin-top:22px}.chair .sig small{display:block;color:var(--mut);font-weight:700;font-size:15px}
-@media (max-width:600px){.chair img{width:120px;height:120px}}
-[dir=rtl] .chair .q{padding-left:0;padding-right:22px;border-left:0;border-right:3px solid var(--or)}
+.chair .sig{margin-top:18px;padding-top:12px;border-top:2px solid var(--or);display:inline-block}.chair .sig small{display:block;color:var(--mut);font-weight:700;font-size:15px}
+@media (max-width:600px){.chair figure{margin:4px 16px 10px 0}.chair img{width:140px;height:140px;border-radius:14px}.chair h2{font-size:21px}[dir=rtl] .chair figure{margin:4px 0 10px 16px}}
+[dir=rtl] .chair figure{float:right;margin:4px 0 14px 30px}
 .cform{margin-top:40px;padding:clamp(22px,3vw,36px);border-radius:22px;background:var(--bg2);border:1px solid var(--line)}
 .cform h3{font-family:Unbounded;font-size:clamp(19px,2vw,24px);margin:0 0 6px}.cform>p{color:var(--mut);margin:0 0 22px}
 .cform .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.cform label{display:block}.cform label.w{grid-column:1/-1}
@@ -401,8 +401,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 </div></section>
 
 <section class="band" id="chairman"><div class="wrap chair">
-  <figure><img src="/img/baskan.jpg?v=2" alt="Megaf Group" width="150" height="150" loading="lazy"></figure>
-  <div><span class="kick" data-t="pm_k">Botschaft unseres Vorsitzenden</span><h2 data-t="pm_h">Unser Name soll für Qualität stehen</h2>
+  <div><figure><img src="/img/baskan.jpg?v=3" alt="Megaf Group" width="225" height="225" loading="lazy"></figure><span class="kick" data-t="pm_k">Botschaft unseres Vorsitzenden</span><h2 data-t="pm_h">Unser Name soll für Qualität stehen</h2>
     <div class="q"><p data-t="pm_1">Bei der Gründung von Megaf Group hatten wir ein Ziel: Jeder Quadratmeter Beton, den wir einbauen, soll auch nach Jahrzehnten stolz unseren Namen tragen.</p><p data-t="pm_2">Deshalb steht Technologie im Mittelpunkt unserer Arbeit. Viele unserer Maschinen entwickeln wir selbst und bringen jede Innovation auf die Baustelle — von der robotergestützten Fertigung bis zur digitalen Überwachung. Unser Ziel ist nicht nur schneller, sondern richtig zu arbeiten.</p><p data-t="pm_3">Qualität entsteht nicht dadurch, nie Fehler zu machen, sondern aus jedem Fehler zu lernen und Maßnahmen zu treffen, damit er sich nicht wiederholt. Die Erfahrung jeder Baustelle wird zum Standard für die nächste.</p><p data-t="pm_4">Unser Anspruch ist es, dem Beton-Straßen- und Flughafenbau weltweit einen neuen Impuls zu geben. Wir arbeiten auf den Tag hin, an dem der Name „Megaf Group“ das Erste ist, woran man bei Qualität denkt.</p></div>
     <div class="sig"><small data-t="pm_s">Gründer und Vorsitzender von Megaf Group</small></div></div>
 </div></section>
