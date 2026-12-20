@@ -660,11 +660,11 @@ if(r.ok&&j.ok){f.reset();m.className='ok';m.textContent=t('fm_ok')}else throw 0}
  }
  function message(){
   var t=M[P]||M.en,ar=P==='ar',st=document.createElement('style');
-  st.textContent='#nyMsg{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none;opacity:0;transition:opacity .5s ease}'+
-   '#nyMsg.on{opacity:1}#nyMsg .c{width:min(860px,92vw);text-align:center;padding:clamp(26px,5vmin,64px) clamp(20px,5vmin,70px) clamp(22px,4vmin,52px);border-radius:clamp(18px,3vmin,32px);background:rgba(6,20,39,.88);border:1px solid rgba(232,119,46,.55);box-shadow:0 20px 70px rgba(0,0,0,.55);transform:scale(.86);transition:transform .6s cubic-bezier(.2,1.4,.4,1);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'+
-   '#nyMsg.on .c{transform:none}#nyMsg .y{font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:clamp(72px,min(22vw,24vh),230px);line-height:1;color:#e8772e;letter-spacing:.02em;direction:ltr}'+
-   '#nyMsg .h{font-family:Unbounded,Manrope,sans-serif;font-weight:700;font-size:clamp(26px,min(7vw,7vh),68px);color:#eef3fa;margin:clamp(10px,2.4vmin,26px) 0 clamp(8px,1.6vmin,18px);line-height:1.2}'+
-   '#nyMsg .p{font-size:clamp(17px,min(4.4vw,3.4vh),30px);color:#c9d6e8;line-height:1.5;margin:0}#nyMsg .s{margin-top:clamp(14px,3vmin,34px);font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:clamp(13px,min(3vw,2.2vh),22px);letter-spacing:.2em;color:#f39a55;direction:ltr}'+
+  st.textContent='#nyMsg{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;padding:20px;pointer-events:none;opacity:0;transition:opacity .5s ease;background:rgba(2,8,18,.6)}'+
+   '#nyMsg.on{opacity:1}#nyMsg .c{width:min(860px,92vw);text-align:center;padding:clamp(26px,5vmin,64px) clamp(20px,5vmin,70px) clamp(22px,4vmin,52px);border-radius:clamp(18px,3vmin,32px);background:linear-gradient(135deg,#ff8a1f 0%,#f0601c 45%,#c8281e 100%);border:3px solid #ffd166;box-shadow:0 0 0 6px rgba(255,209,102,.25),0 0 60px rgba(255,138,31,.75),0 24px 80px rgba(0,0,0,.6);transform:scale(.86);transition:transform .6s cubic-bezier(.2,1.4,.4,1);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}'+
+   '#nyMsg.on .c{transform:none}#nyMsg .y{font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:clamp(72px,min(22vw,24vh),230px);line-height:1;color:#fff;letter-spacing:.02em;direction:ltr;text-shadow:0 4px 0 #8a1a10,0 0 30px rgba(255,230,150,.9),0 8px 24px rgba(0,0,0,.45)}'+
+   '#nyMsg .h{font-family:Unbounded,Manrope,sans-serif;font-weight:700;font-size:clamp(26px,min(7vw,7vh),68px);color:#fff;text-shadow:0 2px 0 #8a1a10,0 4px 14px rgba(0,0,0,.4);margin:clamp(10px,2.4vmin,26px) 0 clamp(8px,1.6vmin,18px);line-height:1.2}'+
+   '#nyMsg .p{font-size:clamp(17px,min(4.4vw,3.4vh),30px);color:#fff7e6;font-weight:600;text-shadow:0 2px 8px rgba(0,0,0,.35);line-height:1.5;margin:0}#nyMsg .s{margin-top:clamp(14px,3vmin,34px);font-family:Unbounded,Manrope,sans-serif;font-weight:800;font-size:clamp(13px,min(3vw,2.2vh),22px);letter-spacing:.2em;color:#061427;direction:ltr}'+
    '#nyMsg[dir=rtl] .h,#nyMsg[dir=rtl] .p{font-family:Tahoma,"Segoe UI",Arial,sans-serif}'+
    '@media (prefers-reduced-motion:reduce){#nyMsg,#nyMsg .c{transition:none}}';
   document.head.appendChild(st);
@@ -682,7 +682,7 @@ if(r.ok&&j.ok){f.reset();m.className='ok';m.textContent=t('fm_ok')}else throw 0}
   var dpr=Math.min(window.devicePixelRatio||1,2),W,H;
   function size(){W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}
   size();addEventListener('resize',size);
-  var C=['#e8772e','#f39a55','#ffd166','#ffffff','#4cc9f0','#7bd389','#ef476f'],ps=[],n=W<700?260:460,r=Math.random;
+  var C=['#ffd166','#ffffff','#4cc9f0','#7bd389','#ef476f','#b388ff','#f39a55'],ps=[],n=W<700?260:460,r=Math.random;
   function add(ox,oy,ang,spread,k,pow){for(var i=0;i<k;i++){var a=ang+(r()-.5)*spread,v=pow*(.55+r()*.6);
    ps.push({x:ox,y:oy,vx:Math.cos(a)*v,vy:Math.sin(a)*v,w:9+r()*9,h:6+r()*7,rot:r()*6.28,vr:(r()-.5)*.35,c:C[i%C.length],t:r()*6.28,round:r()<.25})}}
   var pw=Math.max(W,H)/48;
