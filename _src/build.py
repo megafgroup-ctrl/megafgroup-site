@@ -35,12 +35,36 @@ CAPABILITIES = [
 ]
 
 
+# Search-engine title and description per language (short, with the words clients search for).
+SEO = {
+    'en': ('Airport Runway & Concrete Road Contractor, Kazakhstan | Megaf Group',
+           'Airport runway, apron and concrete road works: paving, joint sawing and sealing, dowel bars, concrete breaking. Own machines. Kazakhstan, Uzbekistan, Qatar.'),
+    'ru': ('Бетонные работы на аэродромах и дорогах, Казахстан | Megaf Group',
+           'Бетонные покрытия ВПП, перронов и дорог: нарезка и герметизация швов, дюбели, демонтаж бетона. Своя техника и бригады. Казахстан, Узбекистан, Катар.'),
+    'uz': ('Aerodrom va beton yoʻl qurilishi, Qozogʻiston | Megaf Group',
+           'Uchish-qoʻnish yoʻlaklari, perronlar va beton yoʻllar: choklarni kesish va germetiklash, dyubellar, beton buzish. Oʻz texnikamiz. Qozogʻiston, Oʻzbekiston, Qatar.'),
+    'tr': ('Havalimanı Pisti ve Beton Yol Yüklenicisi, Kazakistan | Megaf Group',
+           'Havalimanı pisti, apron ve beton yol işleri: derz kesimi ve dolgusu, dowel bar, beton kırma. Kendi makinelerimiz ve ekiplerimiz. Kazakistan, Özbekistan, Katar.'),
+    'de': ('Flughafen- und Betonstraßenbau, Kasachstan | Megaf Group',
+           'Betondecken für Start- und Landebahnen, Vorfelder und Straßen: Fugenschneiden, Fugenverguss, Dübel, Betonabbruch. Eigene Maschinen. Kasachstan, Usbekistan, Katar.'),
+    'fr': ('Pistes d’aéroport et routes en béton, Kazakhstan | Megaf Group',
+           'Chaussées béton pour pistes, aires de trafic et routes : sciage et scellement des joints, goujons, démolition. Machines propres. Kazakhstan, Ouzbékistan, Qatar.'),
+    'it': ('Piste aeroportuali e strade in calcestruzzo, Kazakistan | Megaf Group',
+           'Pavimentazioni in calcestruzzo per piste, piazzali e strade: taglio e sigillatura giunti, barrotti, demolizione. Macchine proprie. Kazakistan, Uzbekistan, Qatar.'),
+    'zh': ('哈萨克斯坦机场跑道与混凝土道路施工 | Megaf Group',
+           '机场跑道、停机坪和混凝土道路施工：切缝与灌缝、传力杆、旧混凝土破除。自有设备和施工队伍。服务哈萨克斯坦、乌兹别克斯坦、卡塔尔。'),
+    'ko': ('카자흐스탄 공항 활주로·콘크리트 도로 시공 | Megaf Group',
+           '공항 활주로, 계류장, 콘크리트 도로 시공: 줄눈 절단 및 실링, 다웰바, 기존 콘크리트 파쇄. 자체 장비와 시공팀. 카자흐스탄, 우즈베키스탄, 카타르.'),
+    'ar': ('مقاول مدارج المطارات والطرق الخرسانية في كازاخستان | Megaf Group',
+           'رصف خرساني لمدارج المطارات والساحات والطرق: قطع الفواصل وعزلها، قضبان التوصيل، تكسير الخرسانة القديمة. معداتنا وفرقنا الخاصة. كازاخستان، أوزبكستان، قطر.'),
+}
+
+
 def head_tags(lang, d, canonical_path):
-    title = f"Megaf Group — {d['h1']}"
-    desc = d['hsub'] + ' ' + ' · '.join(x[1] for x in d['svc'])
+    title, desc = SEO[lang]
     url = SITE + canonical_path
     t = [f'<title>{html.escape(title)}</title>',
-         f'<meta name="description" content="{html.escape(desc[:300])}">',
+         f'<meta name="description" content="{html.escape(desc)}">',
          f'<link rel="canonical" href="{url}">']
     for l in LANGS:
         t.append(f'<link rel="alternate" hreflang="{l}" href="{SITE}/{l}/">')
@@ -48,7 +72,7 @@ def head_tags(lang, d, canonical_path):
     t += [f'<meta property="og:type" content="website">',
           f'<meta property="og:site_name" content="Megaf Group">',
           f'<meta property="og:title" content="{html.escape(title)}">',
-          f'<meta property="og:description" content="{html.escape(d["hsub"])}">',
+          f'<meta property="og:description" content="{html.escape(desc)}">',
           f'<meta property="og:url" content="{url}">',
           f'<meta property="og:image" content="{SITE}/img/hero.jpg">',
           f'<meta property="og:locale" content="{OG_LOCALE[lang]}">',
@@ -56,10 +80,10 @@ def head_tags(lang, d, canonical_path):
     org = {
         "@context": "https://schema.org", "@type": "GeneralContractor",
         "name": "Megaf Group", "legalName": "ТОО «Megaf Group»", "url": SITE + "/",
-        "image": SITE + "/img/hero.jpg", "logo": SITE + "/img/hero.jpg",
+        "image": SITE + "/img/hero.jpg",
         "description": d['hsub'], "email": "Megaf.Group@gmail.com",
         "address": {"@type": "PostalAddress", "addressLocality": "Shymkent", "addressCountry": "KZ"},
-        "areaServed": ["Kazakhstan", "Central Asia", "Middle East", "Qatar", "Worldwide"],
+        "areaServed": ["Kazakhstan", "Uzbekistan", "Central Asia", "Middle East", "Qatar", "Worldwide"],
         "knowsAbout": [x[1] for x in d['svc']] + CAPABILITIES,
         "makesOffer": [{"@type": "Offer", "itemOffered": {"@type": "Service", "name": c}} for c in CAPABILITIES],
         "inLanguage": lang,
