@@ -1,7 +1,24 @@
 // Megaf Group site Worker: statik siteyi sunar, ziyaretçi bildirimlerini Telegram'a gönderir.
 // Gizli değişken (Cloudflare panelinden): TG_TOKEN (GT_TOKEN adı da kabul edilir)
 const CHAT_DEFAULT = '8271412032';
-const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|python|curl|wget|monitor|uptime/i;
+const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|python|curl|wget|monitor|uptime|indexer|scanner|scrap|fetch|claude|anthropic|gpt|openai|perplexity|bytespider|petalbot|inspectiontool|pagespeed|gtmetrix|pingdom|phantom|selenium|puppeteer|playwright|nexus 5x build\/mmb29p/i;
+// Sunucu/bulut ağları: gerçek ziyaretçi buradan gelmez, gelenler tarayıcı botları ve güvenlik tarayıcılarıdır.
+const DC_ASN = new Set([8075, 8068, 15169, 396982, 19527, 16509, 14618, 32934, 63293, 16276, 24940, 213230, 14061, 63949, 20473, 31898, 45102, 37963, 132203, 54113, 13335, 209, 51167, 12876, 9009, 60068, 212238, 62240, 40021, 36352, 55286, 53667, 46606, 26496, 398324, 14956, 136907, 45090, 23724]);
+const DC_ORG = /amazon|google llc|microsoft|azure|meta platforms|facebook|ovh|hetzner|digitalocean|linode|akamai|vultr|choopa|oracle|alibaba|tencent|huawei cloud|palo alto|contabo|scaleway|leaseweb|m247|datacamp|cloudflare|fastly|zscaler|ionos|hostinger|hosting|data ?cent|colocation|servers?\b|\bvps\b|cloud/i;
+
+// Bot / otomatik ziyaret mi? (Telegram'a hiç bildirim gitmez)
+function isBot(request) {
+  const ua = request.headers.get('user-agent') || '';
+  const cf = request.cf || {};
+  if (!ua || BOT_RE.test(ua)) return 'ua';
+  if (cf.verifiedBotCategory) return 'verified-bot';           // Cloudflare'in tanıdığı botlar (Google, Bing, Meta önizleme...)
+  const bm = cf.botManagement || {};
+  if (bm.verifiedBot || (typeof bm.score === 'number' && bm.score > 0 && bm.score < 30)) return 'bot-score';
+  if (DC_ASN.has(+cf.asn) || DC_ORG.test(cf.asOrganization || '')) return 'datacenter';
+  // Masaüstü Chrome/Edge kimliği olup tarayıcı ipuçlarını (sec-ch-ua) göndermeyen istek: sahte/otomatik tarayıcı
+  if (/Chrome\/\d/.test(ua) && !/Android|Mobile|iPhone|iPad|CriOS|SamsungBrowser|Telegram|Instagram|FBAN|FBAV/.test(ua) && !request.headers.get('sec-ch-ua')) return 'no-client-hints';
+  return '';
+}
 const FLAG = c => c && c.length === 2 ? String.fromCodePoint(...[...c.toUpperCase()].map(x => 127397 + x.charCodeAt(0))) : '🌍';
 const esc = s => String(s ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const clip = (s, n) => String(s ?? '').slice(0, n);
@@ -89,7 +106,8 @@ async function kvDel(env, vid) { if (env.VISITS) try { await env.VISITS.delete(V
 async function visit(request, env) {
   const ua = request.headers.get('user-agent') || '';
   const origin = request.headers.get('origin') || '';
-  if (BOT_RE.test(ua)) return { skip: 'bot' };
+  const bot = isBot(request);
+  if (bot) { console.log('visit skip: ' + bot); return { skip: 'bot' }; }
   try { if (origin && !/megafgroup\.(com|pages\.dev|workers\.dev)$|megafgroup/.test(new URL(origin).hostname)) return { skip: 'origin' }; } catch (e) {}
   let d = {};
   try { d = await request.json(); } catch (e) { return { skip: 'body' }; }
