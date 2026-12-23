@@ -17,7 +17,7 @@ SEG = 5.3  # bölüm sahnesi süresi (sn)
 
 # (bölüm, etiket anahtarı, başlık anahtarı, açıklama anahtarı, video, başlangıç sn)
 SCENES = [
-    ('production', 'n_prod', 'p_h', 'p_p', 'dowelbar_{L}.mp4', 26.0),
+    ('production', 'n_prod', 'p_h', 'p_p', 'dowelbar_{L}.mp4', 64.5),
     ('engineering', None, 'eng_h', 'eng_p', 'fabrication.mp4', 9.5),
     ('paving', 'n_pave', 'pv_h', 'pv_p', 'paver.mp4', 1.0),
     ('formpaving', 'n_fpav', 'fp_h', 'fp_p', 'formpaving_{L2}.mp4', 8.0),
