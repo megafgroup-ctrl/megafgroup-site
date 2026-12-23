@@ -24,7 +24,7 @@ SCENES = [
     ('sawing', 'n_saw', 'sw_h', 'sw_p', 'saw.mp4', 0.3),
     ('sealing', 'n_seal', 'se_h', 'se_p', 'sealing.mp4', 1.0),
     ('drilling', 'n_drill', 'dr_h', 'dr_p', 'megafdrill.mp4', 3.0),
-    ('forms', 'n_forms', 'fm_h', 'fm_p', 'formmachine_{L}.mp4', 13.0),
+    ('forms', 'n_forms', 'fm_h', 'fm_p', 'formmachine_{L}.mp4', 11.0),
     ('form450', None, 'f4_h', 'f4_p', 'form450_{L2}.mp4', 2.0),
     ('breaking', 'n_break', 'br_h', 'br_p', 'breaker.mp4', 0.5),
 ]
