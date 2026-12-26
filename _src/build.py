@@ -80,7 +80,7 @@ def head_tags(lang, d, canonical_path):
     org = {
         "@context": "https://schema.org", "@type": "GeneralContractor",
         "name": "Megaf Group", "legalName": "ТОО «Megaf Group»", "url": SITE + "/",
-        "image": SITE + "/img/hero.jpg",
+        "image": SITE + "/img/hero.jpg", "logo": SITE + "/img/logo.jpg",
         "description": d['hsub'], "email": "Megaf.Group@gmail.com",
         "address": {"@type": "PostalAddress", "addressLocality": "Shymkent", "addressCountry": "KZ"},
         "areaServed": ["Kazakhstan", "Uzbekistan", "Central Asia", "Middle East", "Qatar", "Worldwide"],
